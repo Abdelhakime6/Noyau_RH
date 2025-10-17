@@ -1,0 +1,34 @@
+<div class="conversation-list">
+      <div class="conversation-header">
+        <h3>Conversations</h3>
+        <button class="new-chat-btn" (click)="openUserSelection()">+</button>
+        <div class="connection-status" [class.connected]="isConnected" [class.disconnected]="!isConnected">
+          {{ isConnected ? 'Connected' : 'Disconnected' }}
+        </div>
+      </div>
+      
+      <div class="conversations">
+        <div *ngIf="conversations.length === 0" class="no-conversations">
+          <p>No conversations yet.</p>
+          <button class="start-chat-btn" (click)="openUserSelection()">Start a conversation</button>
+        </div>
+        
+        <div 
+          *ngFor="let conversation of conversations" 
+          class="conversation-item"
+          [class.active]="currentConversation?.id === conversation.id"
+          (click)="selectConversation(conversation)">
+          
+          <div class="conversation-info">
+            <div class="conversation-name">{{ getConversationName(conversation) }}</div>
+            <div class="conversation-type">{{ conversation.isGroup ? 'Group' : 'Direct' }}</div>
+          </div>
+          
+          <div class="conversation-meta">
+            <span class="participant-count">{{ conversation.participants.length }} participants</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <app-user-selection #userSelection (conversationCreated)="onConversationCreated()"></app-user-selection>

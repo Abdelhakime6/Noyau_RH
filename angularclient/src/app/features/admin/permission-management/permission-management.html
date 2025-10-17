@@ -1,0 +1,206 @@
+<div class="permissions-page">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>{{'permissions.title' | translate}}</h1>
+    <div class="stats">
+      <span class="stat">{{ users.length }} {{'permissions.users' | translate}}</span>
+      <span class="stat">{{ profileTypes.length }} {{'permissions.profiles' | translate}}</span>
+      <span class="stat">{{ UsersWithAdditionalPermissions }} {{'permissions.additional' | translate}}</span>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading">
+    <span class="material-icons">refresh</span>
+    {{'common.loading' | translate}}
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="error" class="alert error">
+    {{ error }}
+    <button (click)="error = null">×</button>
+  </div>
+  
+  <div *ngIf="successMessage" class="alert success">
+    {{ successMessage }}
+    <button (click)="successMessage = null">×</button>
+  </div>
+
+  <!-- Search and Controls -->
+  <div class="controls">
+    <div class="search">
+      <span class="material-icons">search</span>
+      <input type="text" [placeholder]="'permissions.searchUsers' | translate" [(ngModel)]="searchTerm">
+    </div>
+    
+    <select [(ngModel)]="sortBy" class="sort">
+      <option value="name">{{'permissions.sortByName' | translate}}</option>
+      <option value="profile">{{'permissions.sortByProfile' | translate}}</option>
+      <option value="permissions">{{'permissions.sortByPermissions' | translate}}</option>
+    </select>
+  </div>
+
+  <div class="users-table">
+    <div class="table-header">
+      <div class="col-user">{{'permissions.tableUser' | translate}}</div>
+      <div class="col-profile">{{'permissions.tableProfile' | translate}}</div>
+      <div class="col-permissions">{{'permissions.tableAccessPermissions' | translate}}</div>
+      <div class="col-actions">{{'permissions.tableActions' | translate}}</div>
+    </div>
+    
+    <div class="table-body">
+      <div *ngFor="let summary of getFilteredUsers()" class="user-row">
+        <div class="col-user">
+          <div class="user-info">
+            <div class="avatar">{{ summary.user.prenom.charAt(0) }}{{ summary.user.nom.charAt(0) }}</div>
+            <div class="details">
+              <div class="name">{{ summary.user.prenom }} {{ summary.user.nom }}</div>
+              <div class="email">{{ summary.user.email }}</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="col-profile">
+          <span class="profile-tag">{{ getProfileTypeName(summary.user.userTypeId) }}</span>
+        </div>
+        
+        <div class="col-permissions">
+          <div class="permission-count">
+            <span class="total">{{ summary.totalAccessPermissions }} Access Modules</span>
+            <span class="breakdown">
+              {{ summary.profileAccessPermissions }} {{'permissions.default' | translate}}
+              <span *ngIf="summary.additionalAccessPermissions > 0" class="additional">
+                + {{ summary.additionalAccessPermissions }} {{'permissions.additional' | translate}}
+              </span>
+            </span>
+          </div>
+        </div>
+        
+        <div class="col-actions">
+          <button class="btn-manage" (click)="openUserPermissions(summary.user)">
+            <span class="material-icons">settings</span>
+            {{'permissions.manage' | translate}}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="getFilteredUsers().length === 0" class="empty">
+    <span class="material-icons">search_off</span>
+    <p>{{'permissions.noUsersFound' | translate}}</p>
+  </div>
+
+  <!-- Profile Types Section -->
+  <div class="profiles-section">
+    <button class="section-toggle" (click)="showProfiles = !showProfiles">
+      <span class="material-icons">{{ showProfiles ? 'expand_less' : 'expand_more' }}</span>
+      {{'permissions.profileTypes' | translate}} ({{ profileTypes.length }})
+    </button>
+    
+    <div *ngIf="showProfiles" class="profiles-list">
+      <div *ngFor="let profile of profileTypes" class="profile-item">
+        <div class="profile-info">
+          <strong>{{ profile.profileTypeName }}</strong>
+          <span class="user-count">{{ profile.userCount }} {{'permissions.usersCount' | translate}}</span>
+        </div>
+        <div class="profile-permissions">
+          <span class="access-modules-count">{{ profile.defaultPermissions.length }} Access Modules</span>
+          <div class="permission-tags">
+            <span *ngFor="let permission of profile.defaultPermissions.slice(0, 3)" class="permission-tag">
+              {{ getPermissionLabel(permission.action) }}
+            </span>
+            <span *ngIf="profile.defaultPermissions.length > 3" class="more">
+              +{{ profile.defaultPermissions.length - 3 }} {{'permissions.more' | translate}}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- User Permissions Modal -->
+<div *ngIf="showUserPermissionsModal" class="modal-overlay" (click)="closeUserPermissions()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ selectedUser?.prenom }} {{ selectedUser?.nom }} - Access Permissions</h2>
+      <button class="close-btn" (click)="closeUserPermissions()">×</button> 
+    </div>
+    
+    <div class="modal-body" *ngIf="selectedUserPermissions">
+      <div class="profile-info">
+        <strong>{{'permissions.tableProfile' | translate}}: {{ selectedUserPermissions.profileTypeName }}</strong>
+        <p class="info-text">Profile permissions are read-only. You can only manage additional access permissions.</p>
+      </div>
+      
+      <!-- Default Access Permissions (Read-only) -->
+      <div class="permission-section">
+        <h3>
+          <span class="material-icons">lock</span>
+          {{'permissions.defaultAccessPermissions' | translate}}
+        </h3>
+        <div class="permissions readonly">
+          <span *ngFor="let permission of selectedUserPermissions.profilePermissions" 
+                class="tag default readonly">
+            {{ getPermissionLabel(permission.action) }}
+            <span class="readonly-indicator">🔒</span>
+          </span>
+          <span *ngIf="selectedUserPermissions.profilePermissions.length === 0" class="empty-text">
+            {{'permissions.noDefaultPermissions' | translate}}
+          </span>
+        </div>
+      </div>
+      
+      <!-- Additional Access Permissions (Editable) -->
+      <div class="permission-section">
+        <h3>
+          <span class="material-icons">add_circle</span>
+          {{'permissions.additionalAccessPermissions' | translate}}
+        </h3>
+        
+        <div class="permissions-group">
+          <h4>{{'permissions.currentlyGranted' | translate}}</h4>
+          <div class="permissions">
+            <span *ngFor="let permission of selectedUserPermissions.additionalPermissions" 
+                  class="tag additional removable"
+                  (click)="removePermissionFromUser(permission.id)"
+                  title="Click to remove">
+              {{ getPermissionLabel(permission.action) }}
+              <span class="remove">×</span>
+            </span>
+            <span *ngIf="selectedUserPermissions.additionalPermissions.length === 0" class="empty-text">
+              {{'permissions.noAdditionalPermissions' | translate}}
+            </span>
+          </div>
+        </div>
+        
+        <div class="permissions-group" *ngIf="selectedUserPermissions.availablePermissions.length > 0">
+          <h4>{{'permissions.availableToGrant' | translate}}</h4>
+          <div class="permissions">
+            <span *ngFor="let permission of selectedUserPermissions.availablePermissions" 
+                  class="tag available addable"
+                  (click)="addPermissionToUser(permission.id)"
+                  title="Click to add">
+              {{ getPermissionLabel(permission.action) }}
+              <span class="add">+</span>
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="selectedUserPermissions.availablePermissions.length === 0 && selectedUserPermissions.additionalPermissions.length === 0" class="info-message">
+          <span class="material-icons">info</span>
+          This user has access to all available modules through their profile permissions.
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-actions"> 
+      <button class="cancel-btn" (click)="closeUserPermissions()">{{'common.cancel' | translate}}</button>
+      <button class="submit-btn" (click)="saveUserPermissions()" [disabled]="isLoading">
+        <span class="material-icons">{{ isLoading ? 'hourglass_empty' : 'save' }}</span>
+        {{ isLoading ? ('permissions.saving' | translate) : ('common.save' | translate) }}
+      </button>
+    </div>
+  </div>
+</div>

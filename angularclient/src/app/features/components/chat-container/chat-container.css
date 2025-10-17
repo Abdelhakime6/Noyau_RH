@@ -1,0 +1,75 @@
+.chat-container {
+  display: flex;
+  height: 600px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--surface-color);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+/* Conversation list - fixed width on desktop, similar to WhatsApp */
+app-conversation-list {
+  flex: 0 0 350px; /* flex-grow: 0, flex-shrink: 0, flex-basis: 350px */
+  min-width: 300px;
+  max-width: 400px;
+  border-right: 1px solid var(--border-color);
+  overflow-y: auto;
+}
+
+/* Chat window - takes remaining space */
+app-chat-window {
+  flex: 1; /* flex-grow: 1, flex-shrink: 1, flex-basis: 0 */
+  min-width: 0; /* Prevents flex item from overflowing */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Mobile responsive - stack vertically or show only chat */
+@media (max-width: 768px) {
+  .chat-container {
+    height: 100vh;
+    border-radius: 0;
+  }
+  
+  /* Option 1: Hide conversation list on mobile, show only chat */
+  app-conversation-list {
+    display: none;
+  }
+  
+  app-chat-window {
+    flex: 1;
+  }
+  
+  /* Option 2: If you want to show conversation list on mobile, 
+     uncomment below and comment out the above mobile styles */
+  /*
+  .chat-container {
+    flex-direction: column;
+  }
+  
+  app-conversation-list {
+    flex: 0 0 200px;
+    min-width: auto;
+    max-width: none;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+  
+  app-chat-window {
+    flex: 1;
+  }
+  */
+}
+
+/* Optional: Add transition for smooth resizing */
+app-conversation-list,
+app-chat-window {
+  transition: flex-basis 0.2s ease;
+}
+
+/* If you want a resizable divider (advanced feature) */
+.chat-container.resizable app-conversation-list {
+  resize: horizontal;
+  overflow: auto;
+}

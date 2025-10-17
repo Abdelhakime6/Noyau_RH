@@ -1,0 +1,470 @@
+<div class="settings-container">
+  <div class="settings-header">
+    <h1>{{ 'settings.title' | translate }}</h1>
+    <p>{{ 'settings.subtitle' | translate }}</p>
+  </div>
+
+  <div class="settings-layout">
+    <!-- Sidebar -->
+    <div class="settings-sidebar">
+      <nav class="settings-nav">
+        <button 
+          *ngFor="let tab of tabs"
+          (click)="setActiveTab(tab.id)"
+          [class.active]="activeTab === tab.id"
+          class="nav-item"
+          [hidden]="tab.id === 'audit' && !canViewAudit()">
+          <i [class]="tab.icon"></i>
+          {{ tab.labelKey | translate }}
+        </button>
+      </nav>
+    </div>
+
+    <!-- Content -->
+    <div class="settings-content">
+      <!-- Profile Tab -->
+      <div *ngIf="activeTab === 'profile'" class="tab-content">
+        <h2>{{ 'profile.title' | translate }}</h2>
+       
+        <form [formGroup]="profileForm" (ngSubmit)="updateProfile()">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nom">{{ 'profile.lastName' | translate }}</label>
+              <input 
+                type="text" 
+                id="nom"
+                formControlName="nom"
+                class="form-control"
+                [class.is-invalid]="getFormError(profileForm, 'nom')">
+              <div *ngIf="getFormError(profileForm, 'nom')" class="invalid-feedback">
+                {{ getFormError(profileForm, 'nom') }}
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="prenom">{{ 'profile.firstName' | translate }}</label>
+              <input 
+                type="text" 
+                id="prenom"
+                formControlName="prenom"
+                class="form-control"
+                [class.is-invalid]="getFormError(profileForm, 'prenom')">
+              <div *ngIf="getFormError(profileForm, 'prenom')" class="invalid-feedback">
+                {{ getFormError(profileForm, 'prenom') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="email">{{ 'profile.email' | translate }}</label>
+            <input 
+              type="email" 
+              id="email"
+              formControlName="email"
+              class="form-control"
+              [readonly]="!canEditEmail()"
+              [class.is-invalid]="getFormError(profileForm, 'email')">
+            <small *ngIf="!canEditEmail()" class="form-text text-muted">
+              {{ 'profile.contactAdmin' | translate }}
+            </small>
+            <div *ngIf="getFormError(profileForm, 'email')" class="invalid-feedback">
+              {{ getFormError(profileForm, 'email') }}
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button 
+              type="submit" 
+              class="btn btn-primary"
+              [disabled]="!profileForm.valid || loading">
+              <i *ngIf="loading" class="fas fa-spinner fa-spin"></i>
+              {{ 'profile.saveChanges' | translate }}
+            </button>
+            <button 
+              type="button" 
+              class="btn btn-secondary"
+              (click)="togglePasswordForm()">
+              {{ 'profile.changePassword' | translate }}
+            </button>
+          </div>
+        </form>
+
+        <!-- Password Change Form -->
+        <div *ngIf="showPasswordForm" class="password-change-section">
+          <h3>{{ 'password.title' | translate }}</h3>
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+            <div class="form-group">
+              <label for="currentPassword">{{ 'password.current' | translate }}</label>
+              <input 
+                type="password" 
+                id="currentPassword"
+                formControlName="currentPassword"
+                class="form-control"
+                [class.is-invalid]="getFormError(passwordForm, 'currentPassword')">
+              <div *ngIf="getFormError(passwordForm, 'currentPassword')" class="invalid-feedback">
+                {{ getFormError(passwordForm, 'currentPassword') }}
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="newPassword">{{ 'password.new' | translate }}</label>
+              <input 
+                type="password" 
+                id="newPassword"
+                formControlName="newPassword"
+                class="form-control"
+                [class.is-invalid]="getFormError(passwordForm, 'newPassword')">
+              <div *ngIf="getFormError(passwordForm, 'newPassword')" class="invalid-feedback">
+                {{ getFormError(passwordForm, 'newPassword') }}
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="confirmPassword">{{ 'password.confirm' | translate }}</label>
+              <input 
+                type="password" 
+                id="confirmPassword"
+                formControlName="confirmPassword"
+                class="form-control"
+                [class.is-invalid]="passwordForm.errors?.['passwordMismatch']">
+              <div *ngIf="passwordForm.errors?.['passwordMismatch']" class="invalid-feedback">
+                {{ 'password.mismatch' | translate }}
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button 
+                type="submit" 
+                class="btn btn-primary"
+                [disabled]="!passwordForm.valid || loading">
+                {{ 'password.update' | translate }}
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-secondary"
+                (click)="togglePasswordForm()">
+                {{ 'common.cancel' | translate }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Appearance Tab -->
+      <div *ngIf="activeTab === 'appearance'" class="tab-content">
+        <h2>{{ 'appearance.title' | translate }}</h2>
+        
+        <!-- Dark Mode Toggle -->
+        <div class="setting-item">
+          <div class="setting-info">
+            <h3>{{ 'appearance.darkMode' | translate }}</h3>
+            <p>{{ 'appearance.darkModeDesc' | translate }}</p>
+          </div>
+          <div class="setting-control">
+            <div class="toggle-switch" [class.active]="currentTheme?.isDark" (click)="toggleDarkMode()">
+              <div class="toggle-slider"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Color Presets -->
+        <div class="color-section">
+          <h3>{{ 'appearance.colorScheme' | translate }}</h3>
+          <h4>{{ 'appearance.quickPresets' | translate }}</h4>
+          <div class="color-presets">
+            <button 
+              *ngFor="let preset of colorPresets; trackBy: trackByPresetName"
+              (click)="applyColorPreset(preset)"
+              class="color-preset">
+              <div class="color-preview">
+                <div class="color-dot" [style.background-color]="preset.primaryColor"></div>
+                <div class="color-dot" [style.background-color]="preset.secondaryColor"></div>
+              </div>
+              <span>{{ preset.name }}</span>
+            </button>
+          </div>
+
+          <!-- Custom Colors -->
+          <h4>{{ 'appearance.customColors' | translate }}</h4>
+          <div class="custom-colors" *ngIf="currentTheme?.colors">
+            <div class="color-input-group">
+              <label>{{ 'appearance.primaryColor' | translate }}</label>
+              <div class="color-input">
+                <input 
+                  type="color" 
+                  [value]="currentTheme.colors.primaryColor"
+                  (change)="updateCustomColor('primaryColor', getEventValue($event))"
+                  class="color-picker">
+                <input 
+                  type="text" 
+                  [value]="currentTheme.colors.primaryColor"
+                  (blur)="updateCustomColor('primaryColor', getEventValue($event))"
+                  class="form-control color-text">
+              </div>
+            </div>
+            
+            <div class="color-input-group">
+              <label>{{ 'appearance.secondaryColor' | translate }}</label>
+              <div class="color-input">
+                <input 
+                  type="color" 
+                  [value]="currentTheme.colors.secondaryColor"
+                  (change)="updateCustomColor('secondaryColor', getEventValue($event))"
+                  class="color-picker">
+                <input 
+                  type="text" 
+                  [value]="currentTheme.colors.secondaryColor"
+                  (blur)="updateCustomColor('secondaryColor', getEventValue($event))"
+                  class="form-control color-text">
+              </div>
+            </div>
+            
+            <div class="color-input-group">
+              <label>{{ 'appearance.accentColor' | translate }}</label>
+              <div class="color-input">
+                <input 
+                  type="color" 
+                  [value]="currentTheme.colors.accentColor"
+                  (change)="updateCustomColor('accentColor', getEventValue($event))"
+                  class="color-picker">
+                <input 
+                  type="text" 
+                  [value]="currentTheme.colors.accentColor"
+                  (blur)="updateCustomColor('accentColor', getEventValue($event))"
+                  class="form-control color-text">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-secondary" (click)="resetTheme()">
+            {{ 'appearance.resetDefault' | translate }}
+          </button>
+        </div>
+      </div>
+        
+      <!-- Preferences Tab -->
+      <div *ngIf="activeTab === 'preferences'" class="tab-content">
+        <h2>{{ 'preferences.title' | translate }}</h2>
+        
+        <div class="preferences-form" *ngIf="userPreferences">
+          <div class="form-row">
+<div class="form-group">
+  <label for="language">{{ 'preferences.language' | translate }}</label>
+  <select 
+    id="language"
+    class="form-control"
+    [value]="getCurrentLanguage()"
+    (change)="onLanguageSelectChange($event)">
+    <option value="en">English</option>
+    <option value="fr">Français</option>
+  </select>
+</div>
+            <div class="form-group">
+              <label for="timezone">{{ 'preferences.timezone' | translate }}</label>
+              <select 
+                id="timezone"
+                class="form-control"
+                [value]="userPreferences.timezone"
+                (change)="updateGeneralPreference('timezone', getEventValue($event))">
+                <option *ngFor="let tz of availableTimezones" [value]="tz.value">
+                  {{ tz.label }}
+                </option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="dateFormat">{{ 'preferences.dateFormat' | translate }}</label>
+              <select 
+                id="dateFormat"
+                class="form-control"
+                [value]="userPreferences.dateFormat"
+                (change)="updateGeneralPreference('dateFormat', getEventValue($event))">
+                <option *ngFor="let format of availableDateFormats" [value]="format.format">
+                  {{ format.format }} ({{ format.example }})
+                </option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security Tab -->
+      <div *ngIf="activeTab === 'security'" class="tab-content">
+        <h2>{{ 'security.title' | translate }}</h2>
+        
+        <div class="security-settings">
+          <div class="security-item">
+            <div class="security-info">
+              <h3>{{ 'security.password' | translate }}</h3>
+              <p>{{ 'password.lastChanged' | translate }}</p>
+            </div>
+            <button class="btn btn-primary" (click)="togglePasswordForm()">
+              {{ 'profile.changePassword' | translate }}
+            </button>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <h3>{{ 'security.twoFactor' | translate }}</h3>
+              <p>{{ 'security.twoFactorDesc' | translate }}</p>
+            </div>
+            <button class="btn btn-success">
+              {{ 'security.enable2FA' | translate }}
+            </button>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <h3>{{ 'security.activeSessions' | translate }}</h3>
+              <p>{{ 'security.activeSessionsDesc' | translate }}</p>
+            </div>
+            <button class="btn btn-danger">
+              {{ 'security.viewSessions' | translate }}
+            </button>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <h3>{{ 'security.loginHistory' | translate }}</h3>
+              <p>{{ 'security.loginHistoryDesc' | translate }}</p>
+            </div>
+            <button class="btn btn-secondary">
+              {{ 'security.viewHistory' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Tab -->
+      <div *ngIf="activeTab === 'audit' && canViewAudit()" class="tab-content">
+        <h2>{{ 'audit.title' | translate }}</h2>
+        <p>{{ 'audit.description' | translate }}</p>
+
+        <!-- Audit Controls -->
+        <div class="audit-controls">
+          <form [formGroup]="auditFilterForm" class="audit-filter">
+            <div class="filter-row">
+              <div class="form-group">
+                <label for="auditStartDate">{{ 'audit.startDate' | translate }}</label>
+                <input 
+                  type="date" 
+                  id="auditStartDate"
+                  formControlName="startDate"
+                  class="form-control">
+              </div>
+              
+              <div class="form-group">
+                <label for="auditEndDate">{{ 'audit.endDate' | translate }}</label>
+                <input 
+                  type="date" 
+                  id="auditEndDate"
+                  formControlName="endDate"
+                  class="form-control">
+              </div>
+              
+              <div class="form-group">
+                <label for="auditUsername">{{ 'audit.username' | translate }}</label>
+                <input 
+                  type="text" 
+                  id="auditUsername"
+                  formControlName="username"
+                  class="form-control"
+                  placeholder="{{ 'audit.usernamePlaceholder' | translate }}">
+              </div>
+              
+              <div class="form-group">
+                <label for="auditAction">{{ 'audit.action' | translate }}</label>
+                <select 
+                  id="auditAction"
+                  formControlName="action"
+                  class="form-control">
+                  <option *ngFor="let action of auditActions" [value]="action.value">
+                    {{ action.label }}
+                  </option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="filter-actions">
+              <button 
+                type="button" 
+                class="btn btn-primary"
+                (click)="filterAuditLogs()"
+                [disabled]="auditLoading">
+                <i *ngIf="auditLoading" class="fas fa-spinner fa-spin"></i>
+                {{ 'audit.filter' | translate }}
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-secondary"
+                (click)="clearAuditFilter()">
+                {{ 'audit.clearFilter' | translate }}
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-success"
+                (click)="downloadAuditLogs()"
+                [disabled]="downloadingAudit">
+                <i *ngIf="downloadingAudit" class="fas fa-spinner fa-spin"></i>
+                <i *ngIf="!downloadingAudit" class="fas fa-download"></i>
+                {{ 'audit.download' | translate }}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Audit Logs Table -->
+        <div class="audit-table-container">
+          <div *ngIf="auditLoading" class="loading-container">
+            <i class="fas fa-spinner fa-spin"></i>
+            <span>{{ 'audit.loading' | translate }}</span>
+          </div>
+          
+          <div *ngIf="!auditLoading && auditLogs.length === 0" class="no-data">
+            <i class="fas fa-exclamation-circle"></i>
+            <p>{{ 'audit.noData' | translate }}</p>
+          </div>
+          
+          <table *ngIf="!auditLoading && auditLogs.length > 0" class="audit-table">
+            <thead>
+              <tr>
+                <th>{{ 'audit.id' | translate }}</th>
+                <th>{{ 'audit.action' | translate }}</th>
+                <th>{{ 'audit.username' | translate }}</th>
+                <th>{{ 'audit.timestamp' | translate }}</th>
+                <th>{{ 'audit.details' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let log of auditLogs; trackBy: trackByLogId" class="audit-row">
+                <td>{{ log.id }}</td>
+                <td>
+                  <span class="action-badge" [class]="'action-' + log.action.toLowerCase()">
+                    {{ log.action }}
+                  </span>
+                </td>
+                <td>{{ log.username }}</td>
+                <td>{{ formatDate(log.timestamp) }}</td>
+                <td class="details-cell">
+                  <span [title]="log.details" class="details-content">
+                    {{ log.details || '-' }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Audit Summary -->
+        <div *ngIf="auditLogs.length > 0" class="audit-summary">
+          <div class="summary-item">
+            <span class="summary-label">{{ 'audit.totalRecords' | translate }}:</span>
+            <span class="summary-value">{{ auditLogs.length }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

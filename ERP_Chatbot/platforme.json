@@ -1,0 +1,10 @@
+{
+  "faq": {
+    "platform_purpose": "This HR platform manages employee lifecycle from onboarding to offboarding, including performance tracking and system access management.",
+    "create_account": "Navigate to Users → Add New. Fill required fields, assign role, and send credentials."
+  },
+  "procedures": {
+    "onboarding": "3 steps: 1) Create profile 2) Assign role 3) Setup equipment. Needs ID, Contract, Tax forms.",
+    "performance_review": "Annual process with self-assessment, manager evaluation, and development planning."
+  }
+}

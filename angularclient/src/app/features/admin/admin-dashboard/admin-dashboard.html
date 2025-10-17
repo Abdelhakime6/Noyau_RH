@@ -1,0 +1,237 @@
+<div class="dashboard-container">
+  <!-- Header Section -->
+  <div class="dashboard-header">
+    <div class="header-content">
+      <h1 class="dashboard-title">{{'dashboard.title' | translate}}</h1>
+      <p class="dashboard-subtitle">{{'dashboard.welcome' | translate}}</p>
+    </div>
+  <button 
+      class="btn btn-secondary refresh-btn"
+      (click)="refresh()"
+      [disabled]="loading">
+      
+      {{'common.refresh' | translate}}
+    </button>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="alert alert-danger">
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <div class="spinner-large"></div>
+    <p>{{'common.loading' | translate}}</p>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div *ngIf="!loading" class="dashboard-content">
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card card">
+        <div class="stat-icon" style="background-color: var(--primary-color);">
+          👥
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ stats.totalUsers }}</div>
+          <div class="stat-label">{{'dashboard.totalEmployees' | translate}}</div>
+        </div>
+      </div>
+
+      <div class="stat-card card">
+        <div class="stat-icon" style="background-color: var(--success-color);">
+          ✅
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ stats.activeUsers }}</div>
+          <div class="stat-label">{{'dashboard.activeUsers' | translate}}</div>
+        </div>
+      </div>
+
+      <div class="stat-card card">
+        <div class="stat-icon" style="background-color: var(--warning-color);">
+          ⚠️
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ stats.inactiveUsers }}</div>
+          <div class="stat-label">{{'dashboard.InactiveUsers' | translate}}</div>
+        </div>
+      </div>
+
+      <div class="stat-card card">
+        <div class="stat-icon" style="background-color: var(--info-color);">
+          📊
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ stats.auditLogsCount }}</div>
+          <div class="stat-label">{{'dashboard.auditlogs' | translate}}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions-section">
+      <h2 class="section-title">{{'common.quickacts' | translate}}</h2>
+      <div class="actions-grid">
+        <div 
+          *ngFor="let action of getFilteredQuickActions()"
+          class="action-card card"
+          (click)="action.action()"
+          [style.cursor]="'pointer'">
+          <div class="action-icon" [style.background-color]="action.color">
+            {{ action.icon }}
+          </div>
+          <div class="action-content">
+            <h3 class="action-title">{{ action.title }}</h3>
+            <p class="action-description">{{ action.description }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="recent-activity-section">
+      <h2 class="section-title">{{'dashboard.recent' | translate}}</h2>
+      <div class="activity-card card">
+        <div *ngIf="stats.recentActivity.length === 0" class="empty-state">
+          <p class="text-muted">{{'common.noRecentActivity' | translate}}</p>
+        </div>
+        <div *ngIf="stats.recentActivity.length > 0" class="activity-list">
+          <div 
+            *ngFor="let activity of stats.recentActivity"
+            class="activity-item">
+            <div class="activity-details">
+              <span class="activity-action">{{ activity.action }}</span>
+              <span class="activity-user">by {{ activity.username }}</span>
+              <span class="activity-time">{{ activity.timestamp | date:'short' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create User Modal -->
+<div *ngIf="showCreateUserForm" class="modal-overlay" (click)="closeCreateUserForm()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{'common.createNewUser' | translate}}</h3>
+      <button class="close-btn" (click)="closeCreateUserForm()">✕</button>
+    </div>
+    
+    <form [formGroup]="createUserForm" (ngSubmit)="createUser()" class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>{{'common.firstName' | translate}}</label>
+          <input 
+            type="text" 
+            class="form-control"
+            formControlName="prenom"
+            placeholder="{{'employee.profile.enterFirstName' | translate}}">
+          <div *ngIf="createUserForm.get('prenom')?.invalid && createUserForm.get('prenom')?.touched" 
+               class="error-message">
+            {{'validation.firstNameRequired' | translate}}
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>{{'common.lastName' | translate}}</label>
+          <input 
+            type="text" 
+            class="form-control"
+            formControlName="nom"
+            placeholder="{{'employee.profile.enterLastName' | translate}}">
+          <div *ngIf="createUserForm.get('nom')?.invalid && createUserForm.get('nom')?.touched" 
+               class="error-message">
+            {{'validation.lastNameRequired' | translate}}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>{{'common.email' | translate}}</label>
+        <input 
+          type="email" 
+          class="form-control"
+          formControlName="email"
+          placeholder="{{'employee.profile.enterEmail' | translate}}">
+        <div *ngIf="createUserForm.get('email')?.invalid && createUserForm.get('email')?.touched" 
+             class="error-message">
+          {{'validation.emailInvalid' | translate}}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>{{'common.userTypeId' | translate}}</label>
+          <select class="form-control" formControlName="userTypeId">
+            <option value="1">{{'common.regularUser' | translate}}</option>
+            <option value="2">{{'common.admin' | translate}}</option>
+            <option value="3">{{'common.manager' | translate}}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="isActive">
+            {{'common.activeUser' | translate}}
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeCreateUserForm()">
+          {{'common.cancel' | translate}}
+        </button>
+        <button 
+          type="submit" 
+          class="btn btn-primary"
+          [disabled]="createUserForm.invalid">
+          {{'common.createUser' | translate}}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Import Users Modal -->
+<div *ngIf="showImportUsersDialog" class="modal-overlay" (click)="closeImportDialog()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>{{'common.importUsers' | translate}}</h3>
+      <button class="close-btn" (click)="closeImportDialog()">✕</button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="form-group">
+        <label>{{'common.selectFile' | translate}}</label>
+        <input 
+          type="file" 
+          class="form-control"
+          accept=".csv,.xlsx,.xls"
+          (change)="onFileSelected($event)">
+        <small class="text-muted">{{'common.supportedFormats' | translate}}</small>
+      </div>
+
+      <div *ngIf="selectedFile" class="file-info">
+        <p><strong>{{'common.selectedFile' | translate}}</strong> {{ selectedFile.name }}</p>
+        <p><strong>{{'common.size' | translate}}</strong> {{ (selectedFile.size / 1024).toFixed(2) }} KB</p>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeImportDialog()">
+        {{'common.cancel' | translate}}
+      </button>
+      <button 
+        type="button" 
+        class="btn btn-primary"
+        [disabled]="!selectedFile"
+        (click)="importUsers()">
+        {{'common.importUsers' | translate}}
+      </button>
+    </div>
+  </div>
+</div>

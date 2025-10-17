@@ -1,0 +1,17 @@
+<div class="rh-layout">
+  <app-sidebar></app-sidebar>
+  
+  <div class="main-wrapper" [class.sidebar-open]="sidebarOpen">
+    <app-header></app-header>
+    
+    <main class="content-area">
+         <router-outlet></router-outlet>
+         <app-chat-bot></app-chat-bot>
+    </main>
+  </div>
+  
+  <div class="mobile-overlay" 
+       [class.active]="sidebarOpen && isMobile"
+       (click)="closeSidebar()">
+  </div>
+</div>

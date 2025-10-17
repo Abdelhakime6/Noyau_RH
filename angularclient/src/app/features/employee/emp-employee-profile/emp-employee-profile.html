@@ -1,0 +1,296 @@
+<div class="container">
+  <!-- Header -->
+  <div class="profile-header">
+    <div class="header-content">
+      <div class="header-title">
+        <i class="fas fa-user-circle"></i>
+        My Profile
+      </div>
+      <div class="header-subtitle">
+        Manage your personal information and contact details
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    <i class="fas fa-check-circle"></i>
+    {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{ errorMessage }}
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading && !currentEmployee" class="loading-state">
+    <div class="loading-spinner"></div>
+    <span>Loading your profile...</span>
+  </div>
+  
+  <!-- Employee Information Section -->
+  <div *ngIf="currentEmployee" class="profile-section">
+    
+    <!-- Read-only Employee Basic Information -->
+    <div class="employee-info-card">
+      <div class="info-header">
+        <div class="employee-avatar">
+          <i class="fas fa-user-circle"></i>
+        </div>
+        <div class="employee-details">
+          <h3 class="employee-name">{{ getEmployeeFullName() }}</h3>
+          <div class="employee-meta">
+            <span class="employee-position">{{ currentEmployee.position || 'No Position' }}</span>
+            <span class="employee-department">{{ currentEmployee.department || 'No Department' }}</span>
+            <span class="employee-tenure">{{ calculateYearsOfService() }} years of service</span>
+          </div>
+        </div>
+        <div class="employee-status" [ngClass]="getStatusDisplayClass()">
+          {{ currentEmployee.status || 'ACTIF' }}
+        </div>
+      </div>
+      
+      <!-- Read-only Information Grid -->
+      <div class="info-grid">
+        <div class="info-section">
+          <h4>Employment Information</h4>
+          <div class="info-items">
+            <div class="info-item">
+              <label>Email:</label>
+              <span>{{ currentEmployee.email || 'Not specified' }}</span>
+            </div>
+            
+            <div class="info-item">
+              <label>Employee Number:</label>
+              <span>{{ currentEmployee.matricule || 'Not assigned' }}</span>
+            </div>
+            
+            <div class="info-item">
+              <label>Manager:</label>
+              <span>{{ currentEmployee.manager || 'No Manager' }}</span>
+            </div>
+            
+            <div class="info-item">
+              <label>Recruitment Date:</label>
+              <span>{{ formatDate(currentEmployee.dateRec) }}</span>
+            </div>
+            
+            <div class="info-item" *ngIf="currentEmployee.dateEmbauche">
+              <label>Hiring Date:</label>
+              <span>{{ formatDate(currentEmployee.dateEmbauche) }}</span>
+            </div>
+            
+            <div class="info-item">
+              <label>Birth Date:</label>
+              <span>{{ formatDate(currentEmployee.birthDate) }}</span>
+            </div>
+            
+            <div class="info-item">
+              <label>National ID:</label>
+              <span>{{ currentEmployee.nationalId || 'Not specified' }}</span>
+            </div>
+            
+            <div class="info-item" *ngIf="currentEmployee.competences && currentEmployee.competences.length > 0">
+              <label>Skills & Competences:</label>
+              <span class="competences-list">
+                <span *ngFor="let comp of currentEmployee.competences; let last = last" class="competence-tag">
+                  {{ comp }}<span *ngIf="!last">, </span>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Editable Personal Information Section -->
+    <div class="contact-section">
+      <div class="section-header">
+        <h3>
+          <i class="fas fa-edit"></i>
+          Personal Information
+        </h3>
+        <div class="section-subtitle">
+          Update your personal contact and family information
+        </div>
+        <button *ngIf="!isEditing && currentEmployee" 
+                type="button" 
+                (click)="startEditing()" 
+                class="btn btn-primary">
+          <i class="fas fa-edit"></i>
+          Edit Information
+        </button>
+      </div>
+      
+      <!-- Read-only view -->
+      <div *ngIf="!isEditing && currentEmployee" class="contact-info">
+        <div class="info-grid">
+          <div class="info-section">
+            <h4>Contact Information</h4>
+            <div class="info-items">
+              <div class="info-item">
+                <label>Phone Number:</label>
+                <span>{{ currentEmployee.tel || 'Not specified' }}</span>
+              </div>
+              <div class="info-item">
+                <label>Emergency Contact:</label>
+                <span>{{ currentEmployee.emergencyContactPhone || 'Not specified' }}</span>
+              </div>
+              <div class="info-item">
+                <label>Address:</label>
+                <span>{{ currentEmployee.address || 'Not specified' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-section">
+            <h4>Family & Social Information</h4>
+            <div class="info-items">
+              <div class="info-item">
+                <label>Social Security Number:</label>
+                <span>{{ currentEmployee.numeroSecuriteSociale ? '***-**-****' : 'Not specified' }}</span>
+              </div>
+              <div class="info-item">
+                <label>Family Situation:</label>
+                <span>{{ currentEmployee.situationFamiliale || 'Not specified' }}</span>
+              </div>
+              <div class="info-item">
+                <label>Number of Dependents:</label>
+                <span>{{ currentEmployee.nombrePersonnesCharge || 0 }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Edit form -->
+      <form [formGroup]="profileForm" (ngSubmit)="onSubmit()" *ngIf="isEditing" class="edit-form">
+        
+        <!-- Contact Information Card -->
+        <div class="form-card">
+          <div class="card-header">
+            <h4>
+              <i class="fas fa-phone"></i>
+              Contact Information
+            </h4>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Phone Number:</label>
+                <input type="tel" 
+                       class="form-input"
+                       [class.invalid]="isFieldInvalid('tel')"
+                       formControlName="tel"
+                       placeholder="Enter your phone number">
+                <div *ngIf="isFieldInvalid('tel')" class="form-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  Please enter a valid phone number
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Emergency Contact Phone:</label>
+                <input type="tel" 
+                       class="form-input"
+                       [class.invalid]="isFieldInvalid('emergencyContactPhone')"
+                       formControlName="emergencyContactPhone"
+                       placeholder="Enter emergency contact phone">
+                <div *ngIf="isFieldInvalid('emergencyContactPhone')" class="form-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  Please enter a valid emergency contact phone
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Address:</label>
+              <textarea class="form-textarea"
+                        formControlName="address"
+                        placeholder="Enter your full address"
+                        rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Family & Social Security Information Card -->
+        <div class="form-card">
+          <div class="card-header">
+            <h4>
+              <i class="fas fa-family"></i>
+              Family & Social Information
+            </h4>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Social Security Number:</label>
+                <input type="text" 
+                       class="form-input"
+                       [class.invalid]="isFieldInvalid('numeroSecuriteSociale')"
+                       formControlName="numeroSecuriteSociale"
+                       placeholder="Enter social security number">
+                <div *ngIf="isFieldInvalid('numeroSecuriteSociale')" class="form-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  Invalid format (13-15 digits required)
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Family Situation:</label>
+                <select class="form-select"
+                        formControlName="situationFamiliale">
+                  <option value="">Select family situation</option>
+                  <option *ngFor="let situation of familySituations" [value]="situation">
+                    {{ situation }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Number of Dependents:</label>
+                <input type="number" 
+                       class="form-input"
+                       [class.invalid]="isFieldInvalid('nombrePersonnesCharge')"
+                       formControlName="nombrePersonnesCharge"
+                       placeholder="Enter number of dependents"
+                       min="0"
+                       max="20">
+                <div *ngIf="isFieldInvalid('nombrePersonnesCharge')" class="form-error">
+                  <i class="fas fa-exclamation-circle"></i>
+                  Invalid number (0-20 allowed)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button type="button" 
+                  (click)="cancelEditing()" 
+                  class="btn btn-secondary"
+                  [disabled]="isLoading">
+            <i class="fas fa-times"></i>
+            Cancel
+          </button>
+          <button type="submit" 
+                  [disabled]="profileForm.invalid || isLoading" 
+                  class="btn btn-primary"
+                  [class.btn-loading]="isLoading">
+            <span *ngIf="isLoading" class="loading-spinner"></span>
+            <i *ngIf="!isLoading" class="fas fa-save"></i>
+            {{ isLoading ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+    
+  <!-- No Profile State -->
+  <div *ngIf="!currentEmployee && !isLoading" class="empty-state">
+    <i class="fas fa-user-times"></i>
+    <h3>Profile Not Found</h3>
+    <p>Unable to load your profile. Please contact your administrator for assistance.</p>
+  </div>
+</div>

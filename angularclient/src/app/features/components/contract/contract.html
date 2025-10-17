@@ -1,0 +1,443 @@
+<div class="contract-management">
+  <!-- Header -->
+  <div class="contract-header">
+    <div class="header-content">
+      <div class="header-title">
+        <i class="fas fa-file-contract"></i>
+        {{ isHRView ? 'Employee Contract Management' : 'My Employment Contract' }}
+      </div>
+      <div class="header-subtitle" *ngIf="currentEmployee">
+        {{ isHRView ? 'Manage employment contract for' : 'View your employment contract details for' }} 
+        {{ getEmployeeDisplayName() }}
+      </div>
+      <div class="header-subtitle" *ngIf="isHRView && !currentEmployee">
+        Select an employee to manage their contract
+      </div>
+    </div>
+  </div>
+
+  <!-- HR View - Employee Selection -->
+<div *ngIf="isHRView && !currentEmployee && !isLoading" class="employee-selection-section">
+  <div class="section-header">
+    <h3>
+      <i class="fas fa-users"></i>
+      Select Employee
+    </h3>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-container">
+    <div class="search-input-group">
+      <i class="fas fa-search"></i>
+      <input type="text" 
+             [(ngModel)]="searchTerm" 
+             (input)="filterEmployees()"
+             placeholder="Search employees by name, email, position..."
+             class="search-input">
+      <button *ngIf="searchTerm" 
+              (click)="searchTerm = ''; filterEmployees()" 
+              class="search-clear">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Employee List -->
+  <div class="employee-list">
+    <div *ngFor="let employee of filteredEmployees; trackBy: trackByEmployeeId" 
+         class="employee-card" 
+         (click)="selectEmployee(employee)"
+         (keydown)="onEmployeeKeyDown($event, employee)"
+         tabindex="0">
+      <div class="employee-info">
+        <div class="employee-name">
+          <i class="fas fa-user"></i>
+          {{ getEmployeeFullName(employee) }}
+        </div>
+        <div class="employee-details">
+          <span class="employee-email">
+            <i class="fas fa-envelope"></i>
+            {{ employee.email }}
+          </span>
+          <span class="employee-position" *ngIf="employee.position">
+            <i class="fas fa-briefcase"></i>
+            {{ employee.position }}
+          </span>
+          <span class="employee-department" *ngIf="employee.department">
+            <i class="fas fa-building"></i>
+            {{ employee.department }}
+          </span>
+        </div>
+      </div>
+      <div class="employee-actions">
+        <i class="fas fa-chevron-right"></i>
+      </div>
+    </div>
+
+    <div *ngIf="filteredEmployees.length === 0 && !isLoading" class="no-employees">
+      <i class="fas fa-users-slash"></i>
+      <p>No employees found matching your search.</p>
+    </div>
+  </div>
+</div>
+
+<!-- HR View - Selected Employee Header -->
+<div *ngIf="isHRView && currentEmployee" class="selected-employee-header">
+  <div class="selected-employee-info">
+    <i class="fas fa-user-check"></i>
+    <span>Managing contract for: <strong>{{ getEmployeeDisplayName() }}</strong></span>
+  </div>
+  <button type="button" 
+          (click)="clearEmployeeSelection()" 
+          class="btn btn-outline-secondary btn-sm">
+    <i class="fas fa-arrow-left"></i>
+    Back to Employee List
+  </button>
+</div>
+
+  <!-- Messages -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    <i class="fas fa-check-circle"></i>
+    {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    <i class="fas fa-exclamation-triangle"></i>
+    {{ errorMessage }}
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="loading-spinner"></div>
+    <span>Processing...</span>
+  </div>
+
+  <!-- HR View - No Employee Selected -->
+  <div *ngIf="isHRView && !currentEmployee && !isLoading" class="no-employee-selected">
+    <div class="empty-state">
+      <i class="fas fa-users"></i>
+      <h3>Select an Employee</h3>
+      <p>Please select an employee from the employee list to manage their contract.</p>
+    </div>
+  </div>
+
+  <!-- Existing Contract Section -->
+  <div *ngIf="contract && !showCreateForm && !isEditing && currentEmployee" class="contract-section">
+    <div class="section-header">
+      <h3>
+        <i class="fas fa-file-alt"></i>
+        Current Contract
+        <span class="contract-status-badge" [ngClass]="getContractStatusClass()">
+          {{ getContractStatus() }}
+        </span>
+      </h3>
+      <div class="section-actions">
+        <button type="button" 
+                (click)="viewContract()" 
+                class="btn btn-outline-primary"
+                [disabled]="isLoading">
+          <i class="fas fa-eye"></i>
+          View Contract
+        </button>
+        <button type="button" 
+                (click)="downloadContract()" 
+                class="btn btn-primary"
+                [disabled]="isLoading">
+          <i class="fas fa-download"></i>
+          Download PDF
+        </button>
+        <button *ngIf="canModifyContract()" 
+                type="button" 
+                (click)="startEditing()" 
+                class="btn btn-secondary"
+                [disabled]="isLoading">
+          <i class="fas fa-edit"></i>
+          Edit Contract
+        </button>
+        <button *ngIf="canModifyContract()" 
+                type="button" 
+                (click)="deleteContract()" 
+                class="btn btn-danger"
+                [disabled]="isLoading">
+          <i class="fas fa-trash"></i>
+          Delete
+        </button>
+      </div>
+    </div>
+
+    <div class="contract-info-card">
+      <div class="contract-details">
+        <div class="detail-row">
+  <span class="label">Company Name:</span>
+  <span class="value">{{ contract.NomEntreprise }}</span>
+</div>
+<div class="detail-row">
+  <span class="label">Company Address:</span>
+  <span class="value">{{ contract.AddresseEntreprise }}</span>
+</div>
+
+        <div class="detail-row">
+          <span class="label">Contract Type:</span>
+          <span class="value">{{ contract.contractType }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Start Date:</span>
+          <span class="value">{{ formatDate(contract.dateDebut) }}</span>
+        </div>
+        <div class="detail-row" *ngIf="contract.dateFin">
+          <span class="label">End Date:</span>
+          <span class="value">{{ formatDate(contract.dateFin) }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Salary:</span>
+          <span class="value">{{ formatCurrency(contract.salaire) }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Probation Period:</span>
+          <span class="value">{{ contract.periodeEssaiMois }} months</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Annual Leave:</span>
+          <span class="value">{{ contract.conge_annuel }} days</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Location:</span>
+          <span class="value">{{ contract.location }}</span>
+        </div>
+        <div class="detail-row" *ngIf="contract.clauses_speciales">
+          <span class="label">Special Clauses:</span>
+          <span class="value">{{ contract.clauses_speciales }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- No Contract State -->
+  <div *ngIf="!contract && !showCreateForm && !isEditing && currentEmployee" class="no-contract-state">
+    <div class="empty-state">
+      <i class="fas fa-file-contract"></i>
+      <h3>No Contract Found</h3>
+      <p>{{ isHRView ? 'This employee doesn\'t have an active contract yet.' : 'You don\'t have an active contract yet. Please contact HR.' }}</p>
+      <button *ngIf="canModifyContract()" 
+              type="button" 
+              (click)="toggleCreateForm()" 
+              class="btn btn-primary">
+        <i class="fas fa-plus"></i>
+        Create New Contract
+      </button>
+    </div>
+  </div>
+
+  <!-- Create/Edit Contract Form -->
+  <div *ngIf="(showCreateForm || isEditing) && currentEmployee" class="create-contract-section">
+    <div class="section-header">
+      <h3>
+        <i class="fas fa-plus" *ngIf="!isEditing"></i>
+        <i class="fas fa-edit" *ngIf="isEditing"></i>
+        {{ isEditing ? 'Edit Contract' : 'Create New Contract' }}
+      </h3>
+    </div>
+
+    <form [formGroup]="contractForm" (ngSubmit)="onSubmit()" class="contract-form">
+      <!-- Contract Type and Dates -->
+       <div class="form-card">
+  <div class="card-header">
+    <h4>
+      <i class="fas fa-building"></i>
+      Company Information
+    </h4>
+  </div>
+  <div class="card-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Company Name *</label>
+        <input type="text" 
+               class="form-input"
+               [class.invalid]="isFieldInvalid('NomEntreprise')"
+               formControlName="NomEntreprise"
+               placeholder="Enter company name">
+        <div *ngIf="isFieldInvalid('NomEntreprise')" class="form-error">
+          <i class="fas fa-exclamation-circle"></i>
+          Please enter the company name
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Company Address *</label>
+        <input type="text" 
+               class="form-input"
+               [class.invalid]="isFieldInvalid('AddresseEntreprise')"
+               formControlName="AddresseEntreprise"
+               placeholder="Enter company address">
+        <div *ngIf="isFieldInvalid('AddresseEntreprise')" class="form-error">
+          <i class="fas fa-exclamation-circle"></i>
+          Please enter the company address
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      <div class="form-card">
+        <div class="card-header">
+          <h4>
+            <i class="fas fa-calendar-alt"></i>
+            Contract Details
+          </h4>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Contract Type *</label>
+              <select class="form-select"
+                      [class.invalid]="isFieldInvalid('contractType')"
+                      formControlName="contractType">
+                <option value="">Select contract type</option>
+                <option *ngFor="let type of contractTypes" [value]="type.value">
+                  {{ type.label }}
+                </option>
+              </select>
+              <div *ngIf="isFieldInvalid('contractType')" class="form-error">
+                <i class="fas fa-exclamation-circle"></i>
+                Please select a contract type
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Start Date *</label>
+              <input type="date" 
+                     class="form-input"
+                     [class.invalid]="isFieldInvalid('dateDebut')"
+                     formControlName="dateDebut">
+              <div *ngIf="isFieldInvalid('dateDebut')" class="form-error">
+                <i class="fas fa-exclamation-circle"></i>
+                Please enter a start date
+              </div>
+            </div>
+
+            <div class="form-group" *ngIf="contractForm.get('contractType')?.value === 'STAGE' || contractForm.get('contractType')?.value === 'CDD'">
+              <label class="form-label">End Date *</label>
+              <input type="date" 
+                     class="form-input"
+                     [class.invalid]="isFieldInvalid('dateFin')"
+                     formControlName="dateFin">
+              <div *ngIf="isFieldInvalid('dateFin')" class="form-error">
+                <i class="fas fa-exclamation-circle"></i>
+                End date is required for this contract type
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compensation and Benefits -->
+      <div class="form-card">
+        <div class="card-header">
+          <h4>
+            <i class="fas fa-money-bill-wave"></i>
+            Compensation & Benefits
+          </h4>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Monthly Salary (MAD) *</label>
+              <input type="number" 
+                     class="form-input"
+                     [class.invalid]="isFieldInvalid('salaire')"
+                     formControlName="salaire"
+                     placeholder="Enter monthly salary"
+                     min="0"
+                     step="0.01">
+              <div *ngIf="isFieldInvalid('salaire')" class="form-error">
+                <i class="fas fa-exclamation-circle"></i>
+                Please enter a valid salary amount
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Probation Period (Months) *</label>
+              <input type="number" 
+                     class="form-input"
+                     [class.invalid]="isFieldInvalid('periodeEssaiMois')"
+                     formControlName="periodeEssaiMois"
+                     placeholder="Enter probation period"
+                     min="0"
+                     max="12">
+              <div *ngIf="isFieldInvalid('periodeEssaiMois')" class="form-error">
+                <i class="fas fa-exclamation-circle"></i>
+                Please enter a valid probation period (0-12 months)
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Annual Leave (Days) *</label>
+              <input type="number" 
+                     class="form-input"
+                     [class.invalid]="isFieldInvalid('congeAnnuel')"
+                     formControlName="congeAnnuel"
+                     placeholder="Enter annual leave days"
+                     min="0"
+                     max="50">
+              <div *ngIf="isFieldInvalid('congeAnnuel')" class="form-error">
+                <i class="fas fa-exclamation-circle"></i>
+                Please enter valid annual leave days (0-50)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Work Location and Special Clauses -->
+      <div class="form-card">
+        <div class="card-header">
+          <h4>
+            <i class="fas fa-map-marker-alt"></i>
+            Additional Information
+          </h4>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Work Location *</label>
+            <input type="text" 
+                   class="form-input"
+                   [class.invalid]="isFieldInvalid('location')"
+                   formControlName="location"
+                   placeholder="Enter work location">
+            <div *ngIf="isFieldInvalid('location')" class="form-error">
+              <i class="fas fa-exclamation-circle"></i>
+              Please enter the work location
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Special Clauses</label>
+            <textarea class="form-textarea"
+                      formControlName="clausesSpeciales"
+                      placeholder="Enter any special clauses or terms (optional)"
+                      rows="4"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button type="button" 
+                (click)="isEditing ? cancelEditing() : cancelCreate()" 
+                class="btn btn-secondary"
+                [disabled]="isLoading">
+          <i class="fas fa-times"></i>
+          Cancel
+        </button>
+        <button type="submit" 
+                [disabled]="contractForm.invalid || isLoading" 
+                class="btn btn-primary"
+                [class.btn-loading]="isLoading">
+          <span *ngIf="isLoading" class="loading-spinner"></span>
+          <i *ngIf="!isLoading && !isEditing" class="fas fa-save"></i>
+          <i *ngIf="!isLoading && isEditing" class="fas fa-save"></i>
+          {{ isLoading ? (isEditing ? 'Updating...' : 'Creating...') : (isEditing ? 'Update Contract' : 'Create Contract') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+

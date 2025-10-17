@@ -1,0 +1,240 @@
+<div class="dashboard-container">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="welcome-section">
+      <h1>Dashboard RH</h1>
+      <p class="text-muted">Gestion des ressources humaines</p>
+    </div>
+    <div class="quick-actions">
+      <button class="btn btn-primary" (click)="navigateToConges()">
+        <i class="fas fa-calendar-alt"></i>
+        Gestion Congés
+      </button>
+      <button class="btn btn-outline" (click)="navigateToUsers()">
+        <i class="fas fa-users"></i>
+        Gestion Utilisateurs
+      </button>
+      <button class="btn btn-outline" (click)="navigateToReports()">
+        <i class="fas fa-chart-bar"></i>
+        Rapports
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Chargement en cours...</p>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div class="dashboard-content" *ngIf="!isLoading">
+    <!-- Statistics Cards -->
+    <div class="dashboard-stats">
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fas fa-users text-primary"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ employeeStats?.totalEmployees || 0 }}</h3>
+          <p>Total Employés</p>
+        </div>
+      </div>
+
+      <div class="stat-card" *ngIf="congeStats">
+        <div class="stat-icon">
+          <i class="fas fa-hourglass-half text-warning"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ congeStats.congesEnAttente }}</h3>
+          <p>Congés en Attente</p>
+        </div>
+      </div>
+
+      <div class="stat-card" *ngIf="congeStats">
+        <div class="stat-icon">
+          <i class="fas fa-calendar-check text-success"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ congeStats.congesApprouves }}</h3>
+          <p>Congés Approuvés</p>
+        </div>
+      </div>
+
+      <div class="stat-card" *ngIf="congeStats">
+        <div class="stat-icon">
+          <i class="fas fa-calendar-times text-danger"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ congeStats.congesRejetes }}</h3>
+          <p>Congés Rejetés</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row">
+      <!-- Pending Conges -->
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h5><i class="fas fa-clock"></i> Congés en Attente</h5>
+            <span class="badge badge-warning">{{ pendingConges.length }}</span>
+          </div>
+          <div class="card-body">
+            <div class="pending-conges">
+              <div *ngIf="pendingConges.length === 0" class="text-center text-muted py-4">
+                <i class="fas fa-check-circle fa-3x mb-3 text-success"></i>
+                <p>Aucune demande de congé en attente</p>
+              </div>
+              
+              <div *ngFor="let conge of pendingConges" class="conge-item" [class]="getUrgencyClass(conge)">
+                <div class="conge-header">
+                  <div class="conge-user">
+                    <div class="user-avatar">
+                      <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-info">
+                      <h6>{{ getUserFullName(conge) }}</h6>
+                      <span class="text-muted">{{ conge.typeConge }}</span>
+                    </div>
+                  </div>
+                  <div class="conge-actions">
+                    <button class="btn btn-sm btn-success" (click)="openApproveModal(conge)">
+                      <i class="fas fa-check"></i>
+                      Valider
+                    </button>
+                  </div>
+                </div>
+                
+                <div class="conge-details">
+                  <div class="detail-item">
+                    <span class="label">Période:</span>
+                    <span class="value">{{ formatDateRange(conge.dateDebut, conge.dateFin) }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="label">Durée:</span>
+                    <span class="value">{{ calculateCongeDays(conge.dateDebut, conge.dateFin) }} jours</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="label">Motif:</span>
+                    <span class="value">{{ conge.motif }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <span class="label">Demandé le:</span>
+                    <span class="value">{{ formatDate(conge.createdAt) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header">
+            <h5><i class="fas fa-history"></i> Activité Récente</h5>
+          </div>
+          <div class="card-body">
+            <div class="recent-activity">
+              <div *ngIf="recentConges.length === 0" class="text-center text-muted py-4">
+                <i class="fas fa-calendar fa-3x mb-3"></i>
+                <p>Aucune activité récente</p>
+              </div>
+              
+              <div *ngFor="let conge of recentConges" class="activity-item">
+                <div class="activity-icon">
+                  <i class="fas fa-calendar-alt"></i>
+                </div>
+                <div class="activity-content">
+                  <div class="activity-title">{{ getUserFullName(conge) }}</div>
+                  <div class="activity-desc">{{ conge.typeConge }} - {{ formatDateRange(conge.dateDebut, conge.dateFin) }}</div>
+                  <div class="activity-meta">
+                    <span class="badge" [class]="getStatusBadgeClass(conge.statut)">
+                      {{ getStatusText(conge.statut) }}
+                    </span>
+                    <span class="activity-time">{{ formatDate(conge.updatedAt) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal" *ngIf="showApproveModal" (click)="closeApproveModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h5>Valider la demande de congé</h5>
+      <button type="button" class="btn-close" (click)="closeApproveModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <div class="modal-body" *ngIf="selectedConge">
+      <div class="conge-summary mb-3">
+        <h6>Demande de {{ getUserFullName(selectedConge) }}</h6>
+        <p><strong>Type:</strong> {{ selectedConge.typeConge }}</p>
+        <p><strong>Période:</strong> {{ formatDateRange(selectedConge.dateDebut, selectedConge.dateFin) }}</p>
+        <p><strong>Motif:</strong> {{ selectedConge.motif }}</p>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Décision</label>
+        <div class="d-flex gap-2">
+          <button 
+            class="btn" 
+            [class.btn-success]="approveStatus === 'APPROUVE'"
+            [class.btn-outline]="approveStatus !== 'APPROUVE'"
+            (click)="approveStatus = 'APPROUVE'"
+          >
+            <i class="fas fa-check"></i>
+            Approuver
+          </button>
+          <button 
+            class="btn" 
+            [class.btn-danger]="approveStatus === 'REJETE'"
+            [class.btn-outline]="approveStatus !== 'REJETE'"
+            (click)="approveStatus = 'REJETE'"
+          >
+            <i class="fas fa-times"></i>
+            Rejeter
+          </button>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Commentaire (optionnel)</label>
+        <textarea 
+          class="form-control" 
+          rows="3"
+          [(ngModel)]="approveComment"
+          placeholder="Ajouter un commentaire..."
+        ></textarea>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeApproveModal()">
+        Annuler
+      </button>
+      <button 
+        type="button" 
+        class="btn" 
+        [class.btn-success]="approveStatus === 'APPROUVE'"
+        [class.btn-danger]="approveStatus === 'REJETE'"
+        (click)="approveConge()"
+        [disabled]="isLoading"
+      >
+        <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+        {{ approveStatus === 'APPROUVE' ? 'Approuver' : 'Rejeter' }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,386 @@
+<div class="container-fluid mt-4">
+  <!-- ======== HR SECTION ======== -->
+  <div *ngIf="isHR" class="row">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h2 class="mb-0">
+            <i class="fas fa-users"></i> HR - Manage Absences
+          </h2>
+        </div>
+        <div class="card-body">cli
+       <!-- Employee Selection -->
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="form-group-aligned">
+      <label class="form-label fw-bold">Select Employee:</label>
+      <select class="form-select" [(ngModel)]="selectedUserId" (change)="getAbsencesByEmployee()">
+        <option [value]="null">-- Select Employee --</option>
+        <option *ngFor="let e of employees" [value]="e.userId">
+          {{e.nom}} {{e.prenom}} ({{e.email}}) - ID: {{e.userId}}
+        </option>
+      </select>
+      <small class="small-text">
+        <span *ngIf="selectedUserId">Selected User ID: {{selectedUserId}}</span>
+      </small>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="form-group-aligned">
+      <label class="form-label fw-bold">Absence Date:</label>
+      <input type="date" class="form-control" [(ngModel)]="absenceDate">
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="form-group-aligned">
+      <label class="form-label fw-bold">Comments (Optional):</label>
+      <input type="text" class="form-control" [(ngModel)]="absenceComments" placeholder="Enter comments...">
+    </div>
+  </div>
+  <div class="col-md-2">
+    <div class="form-group-aligned">
+      <label class="form-label fw-bold invisible">Action:</label> <!-- Invisible label for alignment -->
+      <button class="btn btn-success w-100" (click)="createAbsence()" 
+              [disabled]="!selectedUserId || !absenceDate">
+        <i class="fas fa-plus"></i> Create Absence
+      </button>
+    </div>
+  </div>
+</div>
+
+          <!-- Tabs for different sections -->
+          <ul class="nav nav-tabs" id="hrTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="employee-absences-tab" data-bs-toggle="tab" 
+                      data-bs-target="#employee-absences" type="button" role="tab">
+                Employee Absences
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="pending-justifications-tab" data-bs-toggle="tab" 
+                      data-bs-target="#pending-justifications" type="button" role="tab">
+                Pending Justifications <span class="badge bg-warning text-dark ms-1">{{pendingJustifications.length}}</span>
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="system-absences-tab" data-bs-toggle="tab" 
+                      data-bs-target="#system-absences" type="button" role="tab">
+                System Generated
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content mt-3" id="hrTabsContent">
+            <!-- Employee Absences Tab -->
+            <div class="tab-pane fade show active" id="employee-absences" role="tabpanel">
+              <h5 class="mb-3">Absences for Selected Employee</h5>
+              <div *ngIf="absencesByEmployee.length === 0" class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No absences found for selected employee.
+              </div>
+              <div class="table-responsive" *ngIf="absencesByEmployee.length > 0">
+                <table class="table table-striped table-hover">
+                  <thead class="table-dark">
+                    <tr>
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th>System Generated</th>
+                      <th>Comments</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let a of absencesByEmployee">
+                      <td>{{a.absenceDate | date:'shortDate'}}</td>
+                      <td>
+                        <span class="badge" [class]="a.absenceType === 'UNJUSTIFIED' ? 'bg-danger' : 'bg-warning'">
+                          {{a.absenceType}}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge" [class]="a.createdBySystem ? 'bg-info' : 'bg-secondary'">
+                          {{a.createdBySystem ? 'Yes' : 'No'}}
+                        </span>
+                      </td>
+                      <td>{{a.comments || 'N/A'}}</td>
+                      <td>
+                        <button class="btn btn-danger btn-sm" (click)="deleteAbsence(a.id!)">
+                          <i class="fas fa-trash"></i> Delete
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Pending Justifications Tab -->
+            <div class="tab-pane fade" id="pending-justifications" role="tabpanel">
+              <h5 class="mb-3">Pending Justifications</h5>
+              <div *ngIf="pendingJustifications.length === 0" class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No pending justifications.
+              </div>
+              <div class="row" *ngFor="let j of pendingJustifications">
+                <div class="col-12 mb-3">
+                  <div class="card border-warning">
+                    <div class="card-header bg-light">
+                      <div class="row align-items-center">
+                        <div class="col-md-8">
+                          <h6 class="mb-0">
+                            <i class="fas fa-user"></i> {{j.employee?.firstName}} {{j.employee?.lastName}}
+                          </h6>
+                          <small class="text-muted">Date: {{j.dateAbsence | date:'shortDate'}}</small>
+                        </div>
+                        <div class="col-md-4 text-end">
+                          <span class="badge bg-warning">{{j.status}}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <p class="mb-2"><strong>Reason:</strong> {{j.reason}}</p>
+                      <p class="mb-2" *ngIf="j.documentPath">
+                        <strong>Document:</strong> 
+                        <a href="{{j.documentPath}}" target="_blank" class="text-decoration-none">
+                          <i class="fas fa-file-download"></i> View Document
+                        </a>
+                      </p>
+                      <p class="mb-3"><strong>Submitted:</strong> {{j.submittedAt | date:'short'}}</p>
+                      
+                      <div class="row">
+                        <div class="col-md-8">
+                          <input type="text" class="form-control" 
+                                 [(ngModel)]="hrComments[j.id!]" 
+                                 placeholder="Enter HR comments...">
+                        </div>
+                        <div class="col-md-4 text-end">
+                          <button class="btn btn-success me-2" 
+                                  (click)="approveJustification(j.id!, hrComments[j.id!] || '')">
+                            <i class="fas fa-check"></i> Approve
+                          </button>
+                          <button class="btn btn-danger" 
+                                  (click)="rejectJustification(j.id!, hrComments[j.id!] || '')">
+                            <i class="fas fa-times"></i> Reject
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- System Generated Absences Tab -->
+            <div class="tab-pane fade" id="system-absences" role="tabpanel">
+              <h5 class="mb-3">System Generated Absences</h5>
+              <div *ngIf="systemGeneratedAbsences.length === 0" class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No system generated absences.
+              </div>
+              <div class="table-responsive" *ngIf="systemGeneratedAbsences.length > 0">
+                <table class="table table-striped table-hover">
+                  <thead class="table-dark">
+                    <tr>
+                      <th>Employee</th>
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th>Comments</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let a of systemGeneratedAbsences">
+                      <td>{{a.employee?.firstName}} {{a.employee?.lastName}}</td>
+                      <td>{{a.absenceDate | date:'shortDate'}}</td>
+                      <td>
+                        <span class="badge bg-info">{{a.absenceType}}</span>
+                      </td>
+                      <td>{{a.comments || 'N/A'}}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== EMPLOYEE SECTION ======== -->
+  <div *ngIf="isEmployee" class="row">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+          <h2 class="mb-0">
+            <i class="fas fa-calendar-times"></i> My Absences
+          </h2>
+        </div>
+        <div class="card-body">
+          <!-- Tabs for employee sections -->
+          <ul class="nav nav-tabs" id="employeeTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="my-absences-tab" data-bs-toggle="tab" 
+                      data-bs-target="#my-absences" type="button" role="tab">
+                All My Absences
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="unjustified-tab" data-bs-toggle="tab" 
+                      data-bs-target="#unjustified-absences" type="button" role="tab">
+                Unjustified Absences <span class="badge bg-danger ms-1">{{myUnjustifiedAbsences.length}}</span>
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="my-justifications-tab" data-bs-toggle="tab" 
+                      data-bs-target="#my-justifications" type="button" role="tab">
+                My Justifications
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content mt-3" id="employeeTabsContent">
+            <!-- All Absences Tab -->
+            <div class="tab-pane fade show active" id="my-absences" role="tabpanel">
+              <h5 class="mb-3">All My Absences</h5>
+              <div *ngIf="myAbsences.length === 0" class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No absences recorded.
+              </div>
+              <div class="table-responsive" *ngIf="myAbsences.length > 0">
+                <table class="table table-striped table-hover">
+                  <thead class="table-dark">
+                    <tr>
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th>System Generated</th>
+                      <th>Paid</th>
+                      <th>Comments</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let a of myAbsences">
+                      <td>{{a.absenceDate | date:'shortDate'}}</td>
+                      <td>
+                        <span class="badge" [class]="a.absenceType === 'UNJUSTIFIED' ? 'bg-danger' : 'bg-warning'">
+                          {{a.absenceType}}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge" [class]="a.createdBySystem ? 'bg-info' : 'bg-secondary'">
+                          {{a.createdBySystem ? 'Yes' : 'No'}}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge" [class]="a.isPaid ? 'bg-success' : 'bg-danger'">
+                          {{a.isPaid ? 'Yes' : 'No'}}
+                        </span>
+                      </td>
+                      <td>{{a.comments || 'N/A'}}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Unjustified Absences Tab -->
+            <div class="tab-pane fade" id="unjustified-absences" role="tabpanel">
+              <h5 class="mb-3">Unjustified Absences - Submit Justifications</h5>
+              <div *ngIf="myUnjustifiedAbsences.length === 0" class="alert alert-success">
+                <i class="fas fa-check-circle"></i> No unjustified absences. Great job!
+              </div>
+              
+              <div class="row" *ngFor="let absence of myUnjustifiedAbsences">
+                <div class="col-12 mb-3">
+                  <div class="card border-danger">
+                    <div class="card-header bg-light">
+                      <div class="row align-items-center">
+                        <div class="col-md-6">
+                          <h6 class="mb-0 text-danger">
+                            <i class="fas fa-exclamation-triangle"></i> 
+                            Absence Date: {{absence.absenceDate | date:'shortDate'}}
+                          </h6>
+                        </div>
+                        <div class="col-md-6 text-end">
+                          <span class="badge bg-danger">{{absence.absenceType}}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <form (ngSubmit)="submitJustificationForAbsence(absence.absenceDate)">
+                        <div class="row">
+                          <div class="col-md-6">
+                            <label class="form-label">Reason for Absence:</label>
+                            <textarea class="form-control" rows="3" 
+                                      [(ngModel)]="justificationReasons[absence.absenceDate]" 
+                                      name="reason_{{absence.absenceDate}}"
+                                      placeholder="Please explain your absence..." required></textarea>
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label">Supporting Document (Optional):</label>
+                            <input type="file" class="form-control" 
+                                   (change)="onFileSelected($event, absence.absenceDate)"
+                                   accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                            <small class="form-text text-muted">
+                              Accepted formats: PDF, Images, Word documents
+                            </small>
+                          </div>
+                          <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100" 
+                                    [disabled]="!justificationReasons[absence.absenceDate]">
+                              <i class="fas fa-paper-plane"></i> Submit
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- My Justifications Tab -->
+            <div class="tab-pane fade" id="my-justifications" role="tabpanel">
+              <h5 class="mb-3">My Justifications</h5>
+              <div *ngIf="myJustifications.length === 0" class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No justifications submitted yet.
+              </div>
+              
+              <div class="row" *ngFor="let j of myJustifications">
+                <div class="col-12 mb-3">
+                  <div class="card" [class]="getJustificationCardClass(j.status)">
+                    <div class="card-header">
+                      <div class="row align-items-center">
+                        <div class="col-md-6">
+                          <h6 class="mb-0">
+                            <i class="fas fa-calendar-day"></i> 
+                            Absence Date: {{j.dateAbsence | date:'shortDate'}}
+                          </h6>
+                        </div>
+                        <div class="col-md-6 text-end">
+                          <span class="badge" [class]="getStatusBadgeClass(j.status)">
+                            {{j.status}}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card-body">
+                      <p><strong>Reason:</strong> {{j.reason}}</p>
+                      <p *ngIf="j.documentPath">
+                        <strong>Document:</strong> 
+                        <a href="{{j.documentPath}}" target="_blank" class="text-decoration-none">
+                          <i class="fas fa-file-download"></i> View Document
+                        </a>
+                      </p>
+                      <p><strong>Submitted:</strong> {{j.submittedAt | date:'short'}}</p>
+                      <div *ngIf="j.processedAt">
+                        <p><strong>Processed:</strong> {{j.processedAt | date:'short'}}</p>
+                        <p><strong>Processed By:</strong> {{j.processedBy}}</p>
+                        <p *ngIf="j.hrComments"><strong>HR Comments:</strong> {{j.hrComments}}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

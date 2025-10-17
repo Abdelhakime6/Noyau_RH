@@ -1,0 +1,81 @@
+<div class="user-selection-modal" *ngIf="showModal" (click)="closeModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Start New Conversation</h3>
+          <button class="close-btn" (click)="closeModal()">&times;</button>
+        </div>
+        
+        <div class="modal-body">
+          <!-- DEBUG INFO (remove in production) -->
+          <div class="debug-info" style="background: #f0f0f0; padding: 10px; margin-bottom: 15px; border-radius: 4px;">
+            <strong>DEBUG:</strong><br>
+            Total users loaded: {{ users.length }}<br>
+            Current user ID: {{ currentUser?.id }}<br>
+            Filtered users: {{ filteredUsers.length }}<br>
+            Selected users: {{ selectedUsers.length }}
+          </div>
+          
+          <div class="search-section">
+            <input 
+              type="text" 
+              [(ngModel)]="searchTerm" 
+              (ngModelChange)="filterUsers()"
+              placeholder="Search users..." 
+              class="search-input">
+          </div>
+          
+          <div class="users-list">
+            <div *ngIf="filteredUsers.length === 0 && !isLoading" class="no-users">
+              <p>No users found. Check console for errors.</p>
+            </div>
+
+            <div *ngIf="isLoading" class="loading">
+              <p>Loading users...</p>
+            </div>
+            
+            <div 
+              *ngFor="let user of filteredUsers" 
+              class="user-item"
+              [class.selected]="selectedUsers.includes(user.id)"
+              (click)="toggleUser(user)">
+              
+              <div class="user-info">
+                <div class="user-name">{{ user.prenom }} {{ user.nom }}</div>
+                <div class="user-email">{{ user.email }}</div>
+                <div class="user-id">ID: {{ user.id }}</div>
+              </div>
+              
+              <div class="user-checkbox">
+                <input 
+                  type="checkbox" 
+                  [checked]="selectedUsers.includes(user.id)"
+                  (click)="$event.stopPropagation()">
+              </div>
+            </div>
+          </div>
+          
+          <div class="group-options" *ngIf="selectedUsers.length > 1">
+            <label>
+              <input type="checkbox" [(ngModel)]="isGroupChat">
+              Create as group chat
+            </label>
+            <input 
+              *ngIf="isGroupChat" 
+              type="text" 
+              [(ngModel)]="groupName" 
+              placeholder="Group name..."
+              class="group-name-input">
+          </div>
+        </div>
+        
+        <div class="modal-footer">
+          <button class="btn-cancel" (click)="closeModal()">Cancel</button>
+          <button 
+            class="btn-create" 
+            [disabled]="selectedUsers.length === 0 || isCreating"
+            (click)="createConversation()">
+            {{ isCreating ? 'Creating...' : 'Create Conversation (' + selectedUsers.length + ' selected)' }}
+          </button>
+        </div>
+      </div>
+    </div>

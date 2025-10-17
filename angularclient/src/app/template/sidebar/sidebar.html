@@ -1,0 +1,55 @@
+<aside class="sidebar" [class.sidebar-closed]="!isOpen">
+  <div class="sidebar-header">
+   <div class="sidebar-logo">
+<img src="assets/imgs/DIGITALIA-BLANC.webp" alt="Logo" />
+</div>
+
+  </div>
+  
+  <nav class="sidebar-nav">
+    <div class="nav-sections">
+      <div class="nav-section" *ngFor="let section of visibleSections$ | async">
+        <div class="section-header">
+          <span class="section-title">{{ section.title }}</span>
+        </div>
+       
+        <ul class="nav-items">
+          <li class="nav-item" *ngFor="let item of section.items">
+            <a
+              [routerLink]="item.route"
+              class="nav-link"
+              routerLinkActive="active"
+              (click)="navigate(item.route)">
+              <i class="material-icons nav-icon">{{ item.icon }}</i>
+              <span class="nav-text">{{ item.label }}</span>
+              <div class="nav-indicator"></div>
+            </a>
+          </li>
+        </ul>
+      </div>
+      
+      <div class="nav-section" *ngIf="(visibleSections$ | async)?.length === 0">
+        <div class="no-access-message">
+          <i class="material-icons">lock</i>
+          <p>No modules available</p>
+          <small>Contact your administrator for access</small>
+        </div>
+      </div>
+    </div>
+  </nav>
+  
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar-small">{{ getUserInitials() }}</div>
+      <div class="user-details">
+        <div class="user-name">{{ getCurrentUserName() }}</div>
+        <div class="user-role">{{ getCurrentUserRole() }}</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="sidebar-overlay"
+     [class.active]="isOpen"
+     (click)="closeSidebar()"
+     *ngIf="isMobile"></div>

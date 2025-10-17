@@ -1,0 +1,85 @@
+<header class="app-header">
+    <div class="header-left">
+        <button class="menu-toggle" (click)="toggleSidebar()">
+            <i class="material-icons menu-icon">menu</i>
+        </button>
+        <div class="app-logo" (click)="navigateToDashboard()">
+<img src="assets/imgs/DIGITALIA-BLANC.webp" alt="Logo" />
+        </div>
+        <nav class="breadcrumb" id="breadcrumb">
+            <span class="breadcrumb-item">
+                <i class="material-icons breadcrumb-icon">home</i>
+                Accueil
+            </span>
+            <i class="material-icons breadcrumb-separator">chevron_right</i>
+            <span class="breadcrumb-item active">
+                <i class="material-icons breadcrumb-icon">dashboard</i>
+                {{ currentUserRole }} Dashboard
+            </span>
+        </nav>
+    </div>
+    
+    <div class="header-right">
+       <div class="header-action-item assistant-btn" (click)="openAssistant()" *ngIf="hasChatbotAccess">
+    <i class="material-icons">smart_toy</i>
+    <span class="tooltip">Assistant IA</span>
+</div>
+        
+        <!-- Messages -->
+        <div class="header-action-item" routerLink="chat" *ngIf="hasChatAccess">
+            <i class="material-icons">chat_bubble_outline</i>
+            <span class="tooltip">Messagerie</span>
+        </div>
+        
+        <!-- Notifications -->
+        <div class="header-action-item">
+            <i class="material-icons">notifications_none</i>
+            <span class="tooltip">Notifications</span>
+        </div>
+        
+       
+        
+        <div class="header-divider"></div>
+        
+        <!-- User Menu -->
+        <div class="user-menu" (click)="toggleUserDropdown($event)">
+            <div class="user-avatar">{{ getUserInitials() }}</div>
+            <div class="user-info">
+                <span class="user-name">{{ currentUserName }}</span>
+                <span class="user-role">{{ currentUserRole }}</span>
+            </div>
+            <i class="material-icons dropdown-arrow">keyboard_arrow_down</i>
+           
+            <div class="user-dropdown" *ngIf="showUserDropdown" (click)="$event.stopPropagation()">
+                <div class="dropdown-header">
+                    <div class="user-avatar large">{{ getUserInitials() }}</div>
+                    <div class="user-details">
+                        <div class="user-name">{{ currentUserName }}</div>
+                    </div>
+                </div>
+                
+                <div class="dropdown-divider"></div>
+                
+                <div class="dropdown-item" routerLink="/profile">
+                    <i class="material-icons">person</i>
+                    Mon Profil
+                </div>
+                <div class="dropdown-item" routerLink="/app-rh-main/app-settings">
+                    <i class="material-icons">settings</i>
+                    Préférences
+                </div>
+                <div class="dropdown-item" routerLink="">
+                    <i class="material-icons">help_outline</i>
+                    Aide & Support
+                </div>
+                
+                <div class="dropdown-divider"></div>
+                
+                <div class="dropdown-item logout" (click)="logout()">
+                    <i class="material-icons">logout</i>
+                    Se déconnecter
+                </div>
+            </div>
+        </div>
+    </div>
+</header>

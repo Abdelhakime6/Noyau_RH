@@ -1,0 +1,524 @@
+<div class="header">
+  <div class="header-title">
+    <i class="fas fa-users"></i>
+    {{ 'employee.profile.title' | translate }}
+  </div>
+</div>
+
+<!-- Messages -->
+<div *ngIf="successMessage" class="alert alert-success">
+  <i class="fas fa-check-circle"></i>
+  {{ successMessage }}
+</div>
+<div *ngIf="errorMessage" class="alert alert-danger">
+  <i class="fas fa-exclamation-triangle"></i>
+  {{ errorMessage }}
+</div>
+
+<!-- Main Layout -->
+<div class="odoo-main">
+  <!-- Sidebar - Employee List -->
+  <div class="odoo-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">{{ 'sidebar.hr.employees' | translate }}</div>
+      <div class="sidebar-subtitle">{{ employees.length }} {{ 'employee.profile.employeesTotal' | translate }}</div>
+    </div>
+    
+    <div class="sidebar-search">
+      <input 
+        type="text" 
+        class="search-input" 
+        [placeholder]="'employee.profile.searchPlaceholder' | translate"
+        [(ngModel)]="searchTerm"
+        (input)="filterEmployees()"
+      >
+    </div>
+
+    <div class="employee-list">
+      <div *ngIf="isLoading" class="loading-state">
+        <div class="loading-spinner"></div>
+        <span>{{ 'common.loading' | translate }}</span>
+      </div>
+      
+      <div *ngFor="let emp of filteredEmployees; trackBy: trackByEmployeeId" 
+           class="employee-item"
+           [class.selected]="selectedEmployee?.id === emp.id"
+           [class.manager-item]="emp.isManager"
+           (click)="selectEmployee(emp)"
+           [attr.title]="getEmployeeFullName(emp) + ' - ' + (emp.department || ('employee.profile.noDepartment' | translate))">
+        <div class="employee-avatar">
+          <i class="fas" [ngClass]="emp.isManager ? 'fa-crown' : 'fa-user'"></i>
+        </div>
+        <div class="employee-info">
+          <div class="employee-name">{{ getEmployeeFullName(emp) }}</div>
+        
+          <div class="employee-matricule" *ngIf="emp.matricule">{{ emp.matricule }}</div>
+        </div>
+        <div class="employee-badges">
+          <span class="manager-badge" *ngIf="emp.isManager" [title]="'employee.profile.isManager' | translate">
+            <i class="fas fa-crown"></i>
+          </span>
+          <span class="employee-status" 
+               [ngClass]="getEmployeeStatusClass(emp.status || 'ACTIF')"
+               [title]="emp.status || 'ACTIF'">
+          </span>
+        </div>
+      </div>
+
+      <div *ngIf="filteredEmployees.length === 0 && !isLoading" class="empty-state">
+        <i class="fas fa-user-friends"></i>
+        <h3>{{ 'employee.profile.noEmployeesFound' | translate }}</h3>
+        <p>{{ 'employee.profile.adjustSearch' | translate }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content Area -->
+  <div class="odoo-content">
+    <!-- Content Header -->
+    <div class="content-header" *ngIf="selectedEmployee">
+      <div class="employee-header">
+        <div class="employee-header-info">
+          <div class="content-title">
+            {{ getEmployeeFullName(selectedEmployee) }}
+            <span class="manager-badge" *ngIf="selectedEmployee.isManager">
+              <i class="fas fa-crown"></i>
+              {{ 'employee.profile.isManager' | translate }}
+            </span>
+          </div>
+          <div class="content-breadcrumb">
+            {{ 'sidebar.hr.employees' | translate }} / {{ selectedEmployee.department || ('employee.profile.noDepartment' | translate) }} / {{ 'profile.title' | translate }}
+            <span *ngIf="selectedEmployee.matricule"> - {{ selectedEmployee.matricule }}</span>
+            <span class="tenure-badge">{{ getYearsOfService(selectedEmployee) }} {{ 'employee.profile.years' | translate }}</span>
+          </div>
+        </div>
+        <div class="employee-quick-actions">
+          <button class="btn btn-secondary btn-sm" (click)="resetForm()" type="button">
+            <i class="fas fa-refresh"></i>
+            {{ 'common.reset' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-header" *ngIf="!selectedEmployee">
+      <div class="content-title">{{ 'employee.profile.selectEmployee' | translate }}</div>
+      <div class="content-breadcrumb">{{ 'employee.profile.selectEmployeeDesc' | translate }}</div>
+    </div>
+
+    <!-- Content Body -->
+    <div class="content-body">
+      <!-- Empty State -->
+      <div *ngIf="!selectedEmployee" class="empty-state">
+        <i class="fas fa-user-circle"></i>
+        <h3>{{ 'employee.profile.noEmployeeSelected' | translate }}</h3>
+        <p>{{ 'employee.profile.noEmployeeSelectedDesc' | translate }}</p>
+      </div>
+
+      <!-- Employee Profile Form -->
+      <div *ngIf="selectedEmployee">
+        <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
+          
+          <!-- Basic Information Card -->
+          <div class="odoo-card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fas fa-user"></i>
+                {{ 'employee.profile.basicInfo' | translate }}
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label required">{{ 'employee.profile.firstName' | translate }}</label>
+                  <input 
+                    type="text" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('prenom')"
+                    formControlName="prenom"
+                    [placeholder]="'employee.profile.enterFirstName' | translate"
+                  >
+                  <div *ngIf="isFieldInvalid('prenom')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.firstNameRequired' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label required">{{ 'employee.profile.lastName' | translate }}</label>
+                  <input 
+                    type="text" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('nom')"
+                    formControlName="nom"
+                    [placeholder]="'employee.profile.enterLastName' | translate"
+                  >
+                  <div *ngIf="isFieldInvalid('nom')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.lastNameRequired' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label required">{{ 'employee.profile.email' | translate }}</label>
+                  <input 
+                    type="email" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('email')"
+                    formControlName="email"
+                    [placeholder]="'employee.profile.enterEmail' | translate"
+                  >
+                  <div *ngIf="isFieldInvalid('email')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.emailRequired' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.phoneNumber' | translate }}</label>
+                  <input 
+                    type="text" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('tel')"
+                    formControlName="tel"
+                    [placeholder]="'employee.profile.enterPhone' | translate"
+                  >
+                  <div *ngIf="isFieldInvalid('tel')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.invalidPhone' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.birthDate' | translate }}</label>
+                  <input 
+                    type="date" 
+                    class="form-input"
+                    formControlName="birthDate"
+                  >
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.nationalId' | translate }}</label>
+                  <input 
+                    type="text" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('nationalId')"
+                    formControlName="nationalId"
+                    [placeholder]="'employee.profile.enterNationalId' | translate"
+                  >
+                  <div *ngIf="isFieldInvalid('nationalId')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.invalidNationalId' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.emergencyContact' | translate }}</label>
+                  <input 
+                    type="text" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('emergencyContactPhone')"
+                    formControlName="emergencyContactPhone"
+                    [placeholder]="'employee.profile.enterEmergencyContact' | translate"
+                  >
+                  <div *ngIf="isFieldInvalid('emergencyContactPhone')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.invalidPhone' | translate }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">{{ 'employee.profile.address' | translate }}</label>
+                <textarea 
+                  class="form-textarea"
+                  formControlName="address"
+                  [placeholder]="'employee.profile.enterAddress' | translate"
+                  rows="3"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Employment Information Card -->
+          <div class="odoo-card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fas fa-briefcase"></i>
+                {{ 'employee.profile.employmentInfo' | translate }}
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.employeeNumber' | translate }}</label>
+                  <input 
+                    type="text" 
+                    class="form-input readonly-field"
+                    formControlName="matricule"
+                    [placeholder]="'employee.profile.autoGenerated' | translate"
+                    readonly
+                    [title]="'employee.profile.employeeNumberInfo' | translate"
+                  >
+                  <div class="form-info">
+                    <i class="fas fa-info-circle"></i>
+                    {{ 'employee.profile.employeeNumberInfo' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label required">{{ 'employee.profile.department' | translate }}</label>
+                  <select 
+                    class="form-select"
+                    [class.invalid]="isFieldInvalid('department')"
+                    formControlName="department"
+                    (change)="onDepartmentChange()"
+                  >
+                    <option value="">{{ 'employee.profile.selectDepartment' | translate }}</option>
+                    <option *ngFor="let dept of departments; trackBy: trackByDepartmentName" [value]="dept.nom">
+                      {{ dept.nom }}
+                    </option>
+                  </select>
+                  <div *ngIf="isFieldInvalid('department')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.departmentRequired' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label required">{{ 'employee.profile.position' | translate }}</label>
+                  <select 
+                    class="form-select"
+                    [class.invalid]="isFieldInvalid('position')"
+                    formControlName="position"
+                    [disabled]="availablePositions.length === 0"
+                  >
+                    <option value="">{{ availablePositions.length === 0 ? ('employee.profile.selectDepartmentFirst' | translate) : ('employee.profile.selectPosition' | translate) }}</option>
+                    <option *ngFor="let pos of availablePositions; trackBy: trackByPositionTitle" [value]="pos.titre">
+                      {{ pos.titre }}
+                    </option>
+                  </select>
+                  <div *ngIf="isFieldInvalid('position')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.positionRequired' | translate }}
+                  </div>
+                  <div *ngIf="profileForm.get('department')?.value && availablePositions.length === 0" class="form-info">
+                    <i class="fas fa-info-circle"></i>
+                    {{ 'employee.profile.noPositionsAvailable' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.isManager' | translate }}</label>
+                  <div class="manager-checkbox-container" (click)="toggleManagerStatus()">
+                    <input 
+                      type="checkbox" 
+                      formControlName="isManager"
+                      (change)="onManagerStatusChange()"
+                      class="form-checkbox"
+                      id="isManagerCheckbox"
+                    >
+                    <label for="isManagerCheckbox" class="checkbox-text">{{ 'employee.profile.isManager' | translate }}</label>
+                    <span class="checkbox-icon">
+                      <i class="fas fa-crown"></i>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="form-group" [style.display]="profileForm.get('isManager')?.value ? 'none' : 'block'">
+                  <label class="form-label">{{ 'employee.profile.manager' | translate }}</label>
+                  <select 
+                    class="form-select"
+                    formControlName="manager"
+                  >
+                    <option value="">{{ 'employee.profile.selectManager' | translate }}</option>
+                    <option *ngFor="let mgr of managers; trackBy: trackByEmployeeId" [value]="mgr.id">
+                      {{ getEmployeeFullName(mgr) }}
+                    </option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.recruitmentDate' | translate }}</label>
+                  <input 
+                    type="date" 
+                    class="form-input"
+                    formControlName="dateRec"
+                  >
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.hiringDate' | translate }}</label>
+                  <input 
+                    type="date" 
+                    class="form-input"
+                    formControlName="dateEmbauche"
+                  >
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.baseSalary' | translate }}</label>
+                  <input 
+                    type="number" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('salaireBase')"
+                    formControlName="salaireBase"
+                    [placeholder]="'employee.profile.enterSalary' | translate"
+                    min="0"
+                    step="0.01"
+                  >
+                  <div *ngIf="isFieldInvalid('salaireBase')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.invalidSalary' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label required">{{ 'employee.profile.status' | translate }}</label>
+                  <select 
+                    class="form-select"
+                    [class.invalid]="isFieldInvalid('status')"
+                    formControlName="status"
+                  >
+                    <option *ngFor="let status of employeeStatuses" [value]="status">
+                      {{ status }}
+                    </option>
+                  </select>
+                  <div *ngIf="isFieldInvalid('status')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.statusRequired' | translate }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Social Security & Family Information Card -->
+          <div class="odoo-card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fas fa-family"></i>
+                {{ 'employee.profile.socialSecurityInfo' | translate }}
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.socialSecurityNumber' | translate }}</label>
+                  <input 
+                    type="text" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('numeroSecuriteSociale')"
+                    formControlName="numeroSecuriteSociale"
+                    [placeholder]="'employee.profile.enterSocialSecurity' | translate"
+                  >
+                  <div *ngIf="isFieldInvalid('numeroSecuriteSociale')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.invalidSocialSecurity' | translate }}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.familySituation' | translate }}</label>
+                  <select 
+                    class="form-select"
+                    formControlName="situationFamiliale"
+                  >
+                    <option value="">{{ 'employee.profile.selectFamilySituation' | translate }}</option>
+                    <option *ngFor="let situation of familySituations" [value]="situation">
+                      {{ situation }}
+                    </option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">{{ 'employee.profile.dependents' | translate }}</label>
+                  <input 
+                    type="number" 
+                    class="form-input"
+                    [class.invalid]="isFieldInvalid('nombrePersonnesCharge')"
+                    formControlName="nombrePersonnesCharge"
+                    [placeholder]="'employee.profile.enterDependents' | translate"
+                    min="0"
+                    max="20"
+                  >
+                  <div *ngIf="isFieldInvalid('nombrePersonnesCharge')" class="form-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ 'employee.profile.invalidDependents' | translate }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Competences Card -->
+          <div class="odoo-card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fas fa-star"></i>
+                {{ 'employee.profile.skillsCompetences' | translate }}
+              </div>
+              <button 
+                type="button" 
+                class="btn btn-success btn-sm"
+                (click)="addCompetence()"
+              >
+                <i class="fas fa-plus"></i>
+                {{ 'employee.profile.addSkill' | translate }}
+              </button>
+            </div>
+            <div class="card-body">
+              <div formArrayName="competences" class="competence-list">
+                <div *ngFor="let comp of competences.controls; let i = index" class="competence-item">
+                  <input 
+                    type="text" 
+                    class="form-input competence-input"
+                    [formControlName]="i" 
+                    [placeholder]="'employee.profile.skillPlaceholder' | translate"
+                  >
+                  <button 
+                    type="button" 
+                    class="btn btn-danger btn-sm btn-icon"
+                    (click)="removeCompetence(i)"
+                    [title]="'employee.profile.removeSkill' | translate"
+                  >
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+                
+                <div *ngIf="competences.length === 0" class="empty-state">
+                  <i class="fas fa-star"></i>
+                  <h3>{{ 'employee.profile.noSkillsAdded' | translate }}</h3>
+                  <p>{{ 'employee.profile.addSkillsDesc' | translate }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Actions -->
+          <div class="form-actions">
+            <button 
+              type="button" 
+              class="btn btn-secondary"
+              (click)="resetForm()"
+            >
+              <i class="fas fa-times"></i>
+              {{ 'common.cancel' | translate }}
+            </button>
+            <button 
+              type="submit" 
+              class="btn btn-primary"
+              [class.btn-loading]="isLoading"
+              [disabled]="isLoading"
+            >
+              <span *ngIf="isLoading" class="loading-spinner"></span>
+              <i *ngIf="!isLoading" class="fas fa-save"></i>
+              {{ isLoading ? ('employee.profile.updating' | translate) : ('employee.profile.updateProfile' | translate) }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,326 @@
+<div class="payslip-editor-container">
+  <div class="modal" [class.show]="isVisible" [style.display]="isVisible ? 'block' : 'none'" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Éditeur de Fiche de Paie</h5>
+          <button type="button" class="btn-close" (click)="close()"></button>
+        </div>
+        <div class="modal-body p-0">
+          <div class="row g-0">
+            <div class="col-md-4 border-end" *ngIf="isHR">
+              <div class="p-3">
+                <div class="accordion" id="editorAccordion">
+
+                  <div class="accordion-item">
+                    <h2 class="accordion-header">
+                      <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#companyCollapse">
+                        Informations Entreprise
+                      </button>
+                    </h2>
+                    <div id="companyCollapse" class="accordion-collapse collapse show">
+                      <div class="accordion-body">
+                        <div class="mb-3">
+                          <label class="form-label">Nom de l'entreprise</label>
+                          <input type="text" class="form-control form-control-sm" [(ngModel)]="companyInfo.name">
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label">Adresse</label>
+                          <input type="text" class="form-control form-control-sm" [(ngModel)]="companyInfo.address">
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label">Ville</label>
+                          <input type="text" class="form-control form-control-sm" [(ngModel)]="companyInfo.city">
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label">Téléphone</label>
+                          <input type="text" class="form-control form-control-sm" [(ngModel)]="companyInfo.phone">
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label">Email</label>
+                          <input type="email" class="form-control form-control-sm" [(ngModel)]="companyInfo.email">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="accordion-item">
+                    <h2 class="accordion-header">
+                      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#templateCollapse">
+                        Apparence
+                      </button>
+                    </h2>
+                    <div id="templateCollapse" class="accordion-collapse collapse">
+                      <div class="accordion-body">
+                        <div class="mb-3">
+                          <label class="form-label">Modèle</label>
+                          <select class="form-select form-select-sm" [(ngModel)]="selectedTemplateId" (change)="onTemplateChange()">
+                            <option *ngFor="let template of templates" [value]="template.id">{{template.name}}</option>
+                          </select>
+                        </div>
+                        
+                        <!-- Logo Upload Section -->
+                        <div class="mb-3" *ngIf="currentTemplate.showLogo">
+                          <label class="form-label">Logo de l'entreprise</label>
+                          <div class="border rounded p-2">
+                            <!-- File input -->
+                            <input type="file" 
+                                   class="form-control form-control-sm mb-2" 
+                                   id="logoInput"
+                                   accept="image/*" 
+                                   (change)="onLogoFileSelected($event)">
+                            
+                            <!-- Logo preview -->
+                            <div *ngIf="logoPreviewUrl" class="text-center mb-2">
+                              <img [src]="logoPreviewUrl" 
+                                   alt="Logo Preview" 
+                                   class="img-thumbnail"
+                                   style="max-width: 100px; max-height: 60px;">
+                              <div class="mt-1">
+                                <button type="button" 
+                                        class="btn btn-sm btn-outline-danger" 
+                                        (click)="removeLogo()">
+                                  Supprimer
+                                </button>
+                              </div>
+                            </div>
+                            
+                            <!-- No logo placeholder -->
+                            <div *ngIf="!logoPreviewUrl" class="text-center text-muted py-2">
+                              <small>Aucun logo sélectionné</small>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                          <label class="form-label">Couleur d'en-tête</label>
+                          <input type="color" class="form-control form-control-sm" [(ngModel)]="currentTemplate.headerColor">
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label">Couleur d'accent</label>
+                          <input type="color" class="form-control form-control-sm" [(ngModel)]="currentTemplate.accentColor">
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label">Taille de police</label>
+                          <input type="range" class="form-range" min="10" max="16" [(ngModel)]="currentTemplate.fontSize">
+                          <small class="text-muted">{{currentTemplate.fontSize}}px</small>
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label">Police</label>
+                          <select class="form-select form-select-sm" [(ngModel)]="currentTemplate.fontFamily">
+                            <option value="Arial, sans-serif">Arial</option>
+                            <option value="Times New Roman, serif">Times New Roman</option>
+                            <option value="Helvetica, sans-serif">Helvetica</option>
+                          </select>
+                        </div>
+                        <div class="form-check mb-2">
+                          <input class="form-check-input" type="checkbox" [(ngModel)]="currentTemplate.showLogo" id="showLogo">
+                          <label class="form-check-label" for="showLogo">Afficher le logo</label>
+                        </div>
+                        <div class="form-check mb-2">
+                          <input class="form-check-input" type="checkbox" [(ngModel)]="currentTemplate.showCompanyInfo" id="showCompany">
+                          <label class="form-check-label" for="showCompany">Afficher info entreprise</label>
+                        </div>
+                        <div class="form-check mb-3">
+                          <input class="form-check-input" type="checkbox" [(ngModel)]="currentTemplate.includeSignature" id="includeSignature">
+                          <label class="form-check-label" for="includeSignature">Inclure signature</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="accordion-item">
+                    <h2 class="accordion-header">
+                      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#footerCollapse">
+                        Pied de page
+                      </button>
+                    </h2>
+                    <div id="footerCollapse" class="accordion-collapse collapse">
+                      <div class="accordion-body">
+                        <div class="mb-3">
+                          <label class="form-label">Texte personnalisé</label>
+                          <textarea class="form-control form-control-sm" rows="3"
+                                    [(ngModel)]="currentTemplate.customFooter"
+                                    placeholder="Message personnalisé pour le pied de page..."></textarea>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div [ngClass]="isHR ? 'col-md-8' : 'col-md-12'">
+              <div class="p-3">
+                <div class="d-flex justify-content-between mb-3">
+                  <h6 class="mb-0">Aperçu</h6>
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary" (click)="resetToDefault()" *ngIf="isHR">
+                      Réinitialiser
+                    </button>
+                    <button class="btn btn-primary" (click)="generatePDF()" [disabled]="isGenerating">
+                      <span *ngIf="isGenerating" class="spinner-border spinner-border-sm me-1"></span>
+                      Télécharger PDF
+                    </button>
+                  </div>
+                </div>
+
+                <div id="payslip-preview" class="payslip-preview border"
+                     [style.font-size.px]="currentTemplate.fontSize"
+                     [style.font-family]="currentTemplate.fontFamily">
+
+                  <div class="payslip-header text-white p-3"
+                       [style.background-color]="currentTemplate.headerColor">
+                    <div class="row align-items-center">
+                      <div class="col" *ngIf="currentTemplate.showCompanyInfo">
+                        <h4 class="mb-1">{{companyInfo.name}}</h4>
+                        <div class="small">
+                          <div>{{companyInfo.address}}</div>
+                          <div>{{companyInfo.city}}</div>
+                          <div>Tel: {{companyInfo.phone}} | Email: {{companyInfo.email}}</div>
+                        </div>
+                      </div>
+                      <div class="col-auto" *ngIf="currentTemplate.showLogo">
+                        <!-- Show uploaded logo if available -->
+                        <div *ngIf="logoPreviewUrl; else logoPlaceholder">
+                          <img [src]="logoPreviewUrl" 
+                               alt="Company Logo" 
+                               class="rounded"
+                               style="max-width: 80px; max-height: 60px; object-fit: contain; background: white; padding: 5px;">
+                        </div>
+                        
+                        <!-- Show placeholder if no logo uploaded -->
+                        <ng-template #logoPlaceholder>
+                          <div class="logo-placeholder bg-light text-dark text-center p-2 rounded">
+                            LOGO
+                          </div>
+                        </ng-template>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="text-center py-3">
+                    <h3 class="mb-1" [style.color]="currentTemplate.accentColor">FICHE DE PAIE</h3>
+                    <p class="text-muted mb-0">{{getMonthName(payroll.periodMonth)}} {{payroll.periodYear}}</p>
+                  </div>
+
+                  <div class="px-3">
+                    <div class="row mb-4">
+                      <div class="col-md-6">
+                        <h6 class="border-bottom pb-2 mb-3" [style.color]="currentTemplate.accentColor">INFORMATIONS EMPLOYÉ</h6>
+                        <table class="table-sm w-100">
+                          <tr><td class="text-muted">Nom:</td><td><strong>{{payroll.employeeName}}</strong></td></tr>
+                          <tr><td class="text-muted">Matricule:</td><td>{{payroll.employeeMatricule}}</td></tr>
+                          <tr><td class="text-muted">Fonction:</td><td>{{'N/A'}}</td></tr>
+                          <tr><td class="text-muted">Département:</td><td>{{ 'N/A'}}</td></tr>
+                        </table>
+                      </div>
+                      <div class="col-md-6">
+                        <h6 class="border-bottom pb-2 mb-3" [style.color]="currentTemplate.accentColor">PÉRIODE DE PAIE</h6>
+                        <table class="table-sm w-100">
+                          <tr><td class="text-muted">Mois:</td><td>{{getMonthName(payroll.periodMonth)}} {{payroll.periodYear}}</td></tr>
+                          <tr><td class="text-muted">Jours travaillés:</td><td>{{payroll.workedDays || 30}}</td></tr>
+                          <tr><td class="text-muted">Date de paiement:</td><td>{{payroll.paymentDate }}</td></tr>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div class="row mb-4">
+                      <div class="col-md-6">
+                        <h6 class="border-bottom pb-2 mb-3" [style.color]="currentTemplate.accentColor">GAINS</h6>
+                        <table class="table table-sm">
+                          <tr>
+                            <td>Salaire de base</td>
+                            <td class="text-end">{{formatCurrency(payroll.baseSalary)}}</td>
+                          </tr>
+                          <tr *ngIf="payroll.overtimeAmount > 0">
+                            <td>Heures supplémentaires</td>
+                            <td class="text-end">{{formatCurrency(payroll.overtimeAmount)}}</td>
+                          </tr>
+                          <tr *ngIf="payroll.transportAllowance > 0">
+                            <td>Allocation transport</td>
+                            <td class="text-end">{{formatCurrency(payroll.transportAllowance)}}</td>
+                          </tr>
+                          <tr *ngIf="payroll.mealAllowance > 0">
+                            <td>Allocation repas</td>
+                            <td class="text-end">{{formatCurrency(payroll.mealAllowance)}}</td>
+                          </tr>
+                          <tr class="fw-bold border-top" [style.background-color]="currentTemplate.headerColor + '20'">
+                            <td>Total Brut</td>
+                            <td class="text-end">{{formatCurrency(payroll.grossSalary)}}</td>
+                          </tr>
+                        </table>
+                      </div>
+
+                      <div class="col-md-6">
+                        <h6 class="border-bottom pb-2 mb-3" [style.color]="currentTemplate.accentColor">DÉDUCTIONS</h6>
+                        <table class="table table-sm">
+                          <tr *ngIf="payroll.socialSecurity > 0">
+                            <td>Sécurité Sociale</td>
+                            <td class="text-end">-{{formatCurrency(payroll.socialSecurity)}}</td>
+                          </tr>
+                          <tr *ngIf="payroll.incomeTax > 0">
+                            <td>Impôt sur le revenu</td>
+                            <td class="text-end">-{{formatCurrency(payroll.incomeTax)}}</td>
+                          </tr>
+                          <tr *ngIf="payroll.advanceDeduction > 0">
+                            <td>Avance sur salaire</td>
+                            <td class="text-end">-{{formatCurrency(payroll.advanceDeduction)}}</td>
+                          </tr>
+                          <tr *ngIf="payroll.otherDeductions > 0">
+                            <td>Autres déductions</td>
+                            <td class="text-end">-{{formatCurrency(payroll.otherDeductions)}}</td>
+                          </tr>
+                          <tr class="fw-bold border-top" [style.background-color]="currentTemplate.accentColor + '20'">
+                            <td>Total Déductions</td>
+                            <td class="text-end">-{{formatCurrency(getTotalDeductions())}}</td>
+                          </tr>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div class="text-center mb-4">
+                      <div class="alert p-3" [style.background-color]="currentTemplate.headerColor + '20'" [style.border-color]="currentTemplate.headerColor">
+                        <h4 class="mb-1" [style.color]="currentTemplate.headerColor">SALAIRE NET</h4>
+                        <h3 class="mb-0 fw-bold" [style.color]="currentTemplate.headerColor">{{formatCurrency(payroll.netSalary)}}</h3>
+                      </div>
+                    </div>
+
+                    <div class="mb-4" *ngIf="payroll.notes">
+                      <h6 class="border-bottom pb-2 mb-3" [style.color]="currentTemplate.accentColor">NOTES</h6>
+                      <p class="small text-muted">{{payroll.notes}}</p>
+                    </div>
+
+                    <div class="row mt-4" *ngIf="currentTemplate.includeSignature">
+                      <div class="col-md-6">
+                        <div class="text-center">
+                          <div class="border-top pt-2 mt-4">
+                            <small>Signature Employé</small>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="text-center">
+                          <div class="border-top pt-2 mt-4">
+                            <small>Signature RH</small>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4" *ngIf="currentTemplate.customFooter">
+                    <div class="text-center p-3 bg-light">
+                      <small class="text-muted">{{currentTemplate.customFooter}}</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div *ngIf="isVisible" class="modal-backdrop fade show"></div>
+</div>

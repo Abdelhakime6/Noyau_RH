@@ -1,0 +1,141 @@
+<div class="chat-popup-overlay" 
+         *ngIf="isOpen && !isMinimized" 
+         (click)="closeChat()">
+    </div>
+    
+    <div class="chat-popup-container" 
+         [class.open]="isOpen" 
+         [class.minimized]="isMinimized">
+      
+      <!-- Chat Header -->
+      <div class="chat-popup-header" (click)="toggleMinimize()">
+        <div class="header-left">
+          <div class="bot-avatar">
+            <i class="material-icons">smart_toy</i>
+          </div>
+          <div class="header-info">
+            <h4 class="bot-name">Assistant IA</h4>
+            <div class="connection-status">
+              <span class="status-dot" [class.connected]="isConnected"></span>
+              <span class="status-text">{{ isConnected ? 'En ligne' : 'Hors ligne' }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="header-actions">
+          <button class="header-btn" (click)="$event.stopPropagation(); toggleMinimize()" 
+                  [title]="isMinimized ? 'Agrandir' : 'Réduire'">
+            <i class="material-icons">{{ isMinimized ? 'expand_more' : 'remove' }}</i>
+          </button>
+          <button class="header-btn close-btn" (click)="$event.stopPropagation(); closeChat()" 
+                  title="Fermer">
+            <i class="material-icons">close</i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat Body -->
+      <div class="chat-popup-body" *ngIf="!isMinimized">
+        
+        <!-- Messages Container -->
+        <div class="messages-container" #messagesContainer>
+          
+          <!-- Welcome Message -->
+          <div *ngIf="messages.length === 0 && !isLoading" class="welcome-message">
+            <div class="welcome-content">
+              <div class="welcome-icon">
+                <i class="material-icons">smart_toy</i>
+              </div>
+              <h3>Bonjour ! 👋</h3>
+              <p>Je suis votre assistant IA. Comment puis-je vous aider aujourd'hui ?</p>
+              <div class="suggested-questions">
+                <button class="suggestion-chip" (click)="sendSuggestion('Quelles sont les permissions admin ?')">
+                  Permissions admin
+                </button>
+                <button class="suggestion-chip" (click)="sendSuggestion('Comment gérer les employés ?')">
+                  Gestion employés
+                </button>
+                <button class="suggestion-chip" (click)="sendSuggestion('Configuration RH')">
+                  Config RH
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Messages -->
+          <div *ngFor="let message of messages; trackBy: trackByMessage"
+               class="message"
+               [class.user-message]="message.role === 'user'"
+               [class.bot-message]="message.role === 'bot'">
+            
+            <div class="message-avatar" *ngIf="message.role === 'bot'">
+              <i class="material-icons">smart_toy</i>
+            </div>
+            
+            <div class="message-bubble" [class.user-bubble]="message.role === 'user'">
+              <div class="message-text">{{ message.message }}</div>
+              <div class="message-time">{{ formatTimestamp(message.timestamp) }}</div>
+            </div>
+            
+            <div class="message-avatar user-avatar" *ngIf="message.role === 'user'">
+              <i class="material-icons">person</i>
+            </div>
+          </div>
+
+          <!-- Typing Indicator -->
+          <div *ngIf="isLoading" class="message bot-message">
+            <div class="message-avatar">
+              <i class="material-icons">smart_toy</i>
+            </div>
+            <div class="message-bubble typing-bubble">
+              <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error Message -->
+          <div *ngIf="error" class="error-message">
+            <div class="error-content">
+              <i class="material-icons error-icon">error_outline</i>
+              <span class="error-text">{{ error }}</span>
+              <button class="retry-btn" (click)="retryLastMessage()">
+                <i class="material-icons">refresh</i>
+                Réessayer
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-container">
+          <div class="input-wrapper">
+            <textarea
+              #messageInput
+              class="chat-input"
+              [(ngModel)]="currentMessage"
+              (keydown)="onKeyPress($event)"
+              placeholder="Tapez votre message..."
+              rows="1"
+              [disabled]="isLoading"
+              (input)="autoResize($event)">
+            </textarea>
+            <button
+              class="send-button"
+              (click)="sendMessage()"
+              [disabled]="!currentMessage.trim() || isLoading"
+              [title]="isLoading ? 'Envoi en cours...' : 'Envoyer'">
+              <i class="material-icons">{{ isLoading ? 'hourglass_empty' : 'send' }}</i>
+            </button>
+          </div>
+          
+          <div class="input-actions">
+            <button class="action-btn" (click)="clearConversation()" title="Nouvelle conversation">
+              <i class="material-icons">refresh</i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>

@@ -1,0 +1,214 @@
+<!-- Header -->
+<div class="odoo-header">
+  <div class="header-title">
+    <i class="fas fa-sitemap"></i>
+    Organization Management
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-success" (click)="openDepartmentModal()">
+      <i class="fas fa-plus"></i>
+      Add Department
+    </button>
+  </div>
+</div>
+
+<!-- Messages -->
+<div *ngIf="successMessage" class="alert alert-success">
+  <i class="fas fa-check-circle"></i>
+  {{ successMessage }}
+</div>
+<div *ngIf="errorMessage" class="alert alert-danger">
+  <i class="fas fa-exclamation-triangle"></i>
+  {{ errorMessage }}
+</div>
+
+<!-- Main Content -->
+<div class="odoo-card">
+  <div class="card-header">
+    <div class="card-title">
+      <i class="fas fa-building"></i>
+      Departments & Positions
+    </div>
+  </div>
+  <div class="card-body">
+    
+    <!-- Departments List -->
+    <div *ngFor="let department of departments" class="department-section">
+      <div class="department-header">
+        <div class="department-info">
+          <h3 class="department-name">
+            <i class="fas fa-building"></i>
+            {{ department.nom }}
+          </h3>
+          <span class="position-count">{{ getPositionsForDepartment(department.id!).length }} positions</span>
+        </div>
+        <div class="department-actions">
+          <button class="btn btn-primary btn-sm" (click)="openPositionModal(null, department.id)">
+            <i class="fas fa-plus"></i>
+            Add Position
+          </button>
+          <button class="btn btn-secondary btn-sm" (click)="openDepartmentModal(department)">
+            <i class="fas fa-edit"></i>
+            Edit
+          </button>
+          <button class="btn btn-danger btn-sm" (click)="deleteDepartment(department)">
+            <i class="fas fa-trash"></i>
+            Delete
+          </button>
+        </div>
+      </div>
+
+      <!-- Positions for this department -->
+      <div class="positions-container">
+        <div *ngFor="let position of getPositionsForDepartment(department.id!)" class="position-item">
+          <div class="position-info">
+            <i class="fas fa-user-tie"></i>
+            <span class="position-title">{{ position.titre }}</span>
+          </div>
+          <div class="position-actions">
+            <button class="btn btn-primary btn-sm btn-icon" (click)="openPositionModal(position)" title="Edit Position">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-danger btn-sm btn-icon" (click)="deletePosition(position)" title="Delete Position">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        
+        <div *ngIf="getPositionsForDepartment(department.id!).length === 0" class="empty-positions">
+          <i class="fas fa-briefcase"></i>
+          <span>No positions in this department</span>
+          <button class="btn btn-link btn-sm" (click)="openPositionModal(null, department.id)">
+            Add the first position
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="departments.length === 0" class="empty-state">
+      <i class="fas fa-building"></i>
+      <h3>No departments found</h3>
+      <p>Create your first department to get started</p>
+      <button class="btn btn-primary" (click)="openDepartmentModal()">
+        Create Department
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Department Modal -->
+<div *ngIf="showDepartmentModal" class="modal" (click)="closeDepartmentModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fas fa-building"></i>
+        {{ isDepartmentEditing ? 'Edit' : 'Add' }} Department
+      </div>
+      <button class="modal-close" (click)="closeDepartmentModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form [formGroup]="departmentForm" (ngSubmit)="onDepartmentSubmit()">
+        <div class="form-group">
+          <label class="form-label required">Department Name</label>
+          <input 
+            type="text" 
+            class="form-input"
+            [class.invalid]="isFieldInvalid(departmentForm, 'nom')"
+            formControlName="nom"
+            placeholder="Enter department name"
+          >
+          <div *ngIf="isFieldInvalid(departmentForm, 'nom')" class="form-error">
+            <i class="fas fa-exclamation-circle"></i>
+            Name is required (minimum 2 characters)
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closeDepartmentModal()">
+        Cancel
+      </button>
+      <button 
+        type="submit" 
+        class="btn btn-primary"
+        [disabled]="!departmentForm.valid"
+        (click)="onDepartmentSubmit()"
+      >
+        <i class="fas fa-save"></i>
+        {{ isDepartmentEditing ? 'Update' : 'Create' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Position Modal -->
+<div *ngIf="showPositionModal" class="modal" (click)="closePositionModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title">
+        <i class="fas fa-user-tie"></i>
+        {{ isPositionEditing ? 'Edit' : 'Add' }} Position
+      </div>
+      <button class="modal-close" (click)="closePositionModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <form [formGroup]="positionForm" (ngSubmit)="onPositionSubmit()">
+        <div class="form-group">
+          <label class="form-label required">Position Title</label>
+          <input 
+            type="text" 
+            class="form-input"
+            [class.invalid]="isFieldInvalid(positionForm, 'titre')"
+            formControlName="titre"
+            placeholder="Enter position title"
+          >
+          <div *ngIf="isFieldInvalid(positionForm, 'titre')" class="form-error">
+            <i class="fas fa-exclamation-circle"></i>
+            Title is required (minimum 2 characters)
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required">Department</label>
+          <select 
+            class="form-select"
+            [class.invalid]="isFieldInvalid(positionForm, 'departmentId')"
+            formControlName="departmentId"
+          >
+            <option value="">Select Department</option>
+            <option *ngFor="let dept of departments" [value]="dept.id">
+              {{ dept.nom }}
+            </option>
+          </select>
+          <div *ngIf="isFieldInvalid(positionForm, 'departmentId')" class="form-error">
+            <i class="fas fa-exclamation-circle"></i>
+            Department is required
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="closePositionModal()">
+        Cancel
+      </button>
+      <button 
+        type="submit" 
+        class="btn btn-primary"
+        [disabled]="!positionForm.valid"
+        (click)="onPositionSubmit()"
+      >
+        <i class="fas fa-save"></i>
+        {{ isPositionEditing ? 'Update' : 'Create' }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,59 @@
+<div class="login-container" id="loginPage">
+  <div class="login-card mat-elevation-z8">
+    <div class="login-logo">
+      <img src="assets/imgs/DIGITALIA-BLANC.webp" alt="Logo" />
+      <h1>NOYAU RH</h1>
+      <p>{{ 'common.desc' | translate}}</p>
+    </div>
+    
+    <form class="login-form" (ngSubmit)="onSubmit()" #loginForm="ngForm">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" 
+               class="form-control" 
+               placeholder="email@entreprise.com"
+               name="email"
+               id="login-email"
+               [(ngModel)]="email"
+               required
+               email
+               #emailInput="ngModel">
+        <div *ngIf="emailInput.invalid && emailInput.touched" class="error-message">
+          {{'validation.email' | translate}}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">{{ 'auth.password' | translate}}</label>
+        <input type="password" 
+               class="form-control" 
+               placeholder="{{ 'auth.password' | translate}}"
+               name="password"
+               id="login-password"
+               [(ngModel)]="password"
+               required
+               minlength="6"
+               #passwordInput="ngModel">
+        <div *ngIf="passwordInput.invalid && passwordInput.touched" class="error-message">
+            {{'validation.minLength' | translate}}
+        </div>
+      </div>
+
+      <div class="forgot-password">
+        <a mat-button color="primary" routerLink="/forgot-password">{{'validation.forgotpassword' | translate}}</a>
+      </div>
+
+      <button type="submit"
+              class="btn btn-primary"
+              [disabled]="isLoading || loginForm.invalid">
+        <span *ngIf="!isLoading">{{'auth.login' | translate}}</span>
+        <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+      </button>
+
+      <div *ngIf="errorMessage" class="error-message">
+        <mat-icon>error_outline</mat-icon>
+        {{ errorMessage }}
+      </div>
+    </form>
+  </div>
+</div>

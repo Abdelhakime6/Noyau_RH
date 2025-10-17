@@ -1,0 +1,278 @@
+.payslip-editor-container {
+  .modal-xl {
+    max-width: 95%;
+    min-height: 90vh;
+  }
+
+  .modal-content {
+    height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-body {
+    height: calc(90vh - 120px);
+    overflow: hidden; 
+    flex: 1;
+    
+    .row {
+      height: 100%;
+      margin: 0;
+      
+      .col-md-4 {
+        height: 100%;
+        overflow-y: auto; 
+        overflow-x: hidden;
+        padding: 0;
+      }
+      
+      .col-md-8,
+      .col-md-12 {
+        height: 100%;
+        overflow: hidden; 
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        
+        > div {
+          height: 100%;
+          overflow-y: auto; 
+          overflow-x: hidden;
+        }
+      }
+    }
+  }
+
+  .accordion {
+    max-height: calc(90vh - 180px);
+    overflow-y: auto;
+  }
+
+  .accordion-button {
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .accordion-body {
+    padding: 1rem;
+  }
+
+  .form-control-sm,
+  .form-select-sm {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  .form-check {
+    padding-left: 1.5em;
+  }
+
+  .form-check-input {
+    margin-top: 0.25em;
+  }
+
+  .form-check-label {
+    font-size: 0.9rem;
+  }
+}
+
+.payslip-preview {
+  background: white;
+  min-height: 800px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  border-radius: 8px;
+  overflow: visible; 
+  margin-bottom: 1rem;
+  
+
+
+  .payslip-header {
+    background: linear-gradient(135deg, var(--bs-primary) 0%, var(--bs-primary-dark, #0d6efd) 100%);
+    color: white !important;
+    
+    h4 {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .small {
+      opacity: 0.9;
+      line-height: 1.4;
+    }
+  }
+
+  .logo-placeholder {
+    width: 80px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 12px;
+    border: 2px dashed #dee2e6;
+  }
+
+  table {
+    margin-bottom: 0;
+    
+    td {
+      padding: 0.25rem 0.5rem;
+      border: none;
+      vertical-align: top;
+    }
+
+    &.table-sm td {
+      padding: 0.125rem 0.25rem;
+    }
+  }
+
+  .table {
+    td {
+      border-top: 1px solid #dee2e6;
+      padding: 0.5rem;
+    }
+
+    .border-top td {
+      border-top: 2px solid #dee2e6 !important;
+    }
+  }
+
+  .border-bottom {
+    border-bottom: 2px solid #dee2e6 !important;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .alert {
+    border-radius: 8px;
+    border: 2px solid;
+    font-weight: 500;
+
+    h3, h4 {
+      margin: 0;
+    }
+  }
+
+  .text-muted {
+    color: #6c757d !important;
+    font-weight: 400;
+  }
+
+  h6 {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .fw-bold {
+    font-weight: 600 !important;
+  }
+
+  @media print {
+    box-shadow: none;
+    border: none;
+    margin: 0;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 992px) {
+  .payslip-editor-container {
+    .modal-xl {
+      max-width: 100%;
+      margin: 0;
+    }
+
+    .modal-content {
+      height: 100vh;
+      border-radius: 0;
+    }
+
+    .accordion {
+      max-height: calc(50vh - 120px);
+    }
+
+    .payslip-preview {
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .payslip-preview {
+    background: #212529;
+    color: #f8f9fa;
+
+    .text-muted {
+      color: #adb5bd !important;
+    }
+
+    .table td {
+      border-color: #495057;
+    }
+
+    .border-bottom,
+    .border-top td {
+      border-color: #495057 !important;
+    }
+
+    .bg-light {
+      background-color: #343a40 !important;
+    }
+
+    .logo-placeholder {
+      background-color: #495057 !important;
+      color: #f8f9fa !important;
+      border-color: #6c757d;
+    }
+  }
+}
+
+.modal-body .col-md-8 > div::-webkit-scrollbar,
+.modal-body .col-md-12 > div::-webkit-scrollbar,
+.accordion::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-body .col-md-8 > div::-webkit-scrollbar-track,
+.modal-body .col-md-12 > div::-webkit-scrollbar-track,
+.accordion::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.modal-body .col-md-8 > div::-webkit-scrollbar-thumb,
+.modal-body .col-md-12 > div::-webkit-scrollbar-thumb,
+.accordion::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.modal-body .col-md-8 > div::-webkit-scrollbar-thumb:hover,
+.modal-body .col-md-12 > div::-webkit-scrollbar-thumb:hover,
+.accordion::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+
+.payslip-preview * {
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+
+
+.form-range {
+  &::-webkit-slider-thumb {
+    background: var(--bs-primary);
+  }
+  
+  &::-moz-range-thumb {
+    background: var(--bs-primary);
+    border: none;
+  }
+}

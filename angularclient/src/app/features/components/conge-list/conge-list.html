@@ -1,0 +1,128 @@
+<div class="conge-list-container">
+  <div class="list-header">
+    <div class="header-content">
+      <h1><i class="fas fa-calendar-alt"></i> Gestion des Congés</h1>
+      <p class="text-muted">
+        {{ isHR ? 'Gestion de toutes les demandes de congés' : 'Mes demandes de congés' }}
+      </p>
+    </div>
+    <div class="header-actions">
+       <button 
+        class="btn btn-primary" 
+        (click)="createNewConge()" 
+        *ngIf="!isHR">
+        <i class="fas fa-plus"></i>
+        Nouvelle demande
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading" *ngIf="isLoading">
+    <div class="spinner"></div>
+    <p>Chargement en cours...</p>
+  </div>
+
+  <!-- Content -->
+  <div class="list-content" *ngIf="!isLoading">
+    <div class="alert alert-danger mb-3" *ngIf="errorMessage">
+      <i class="fas fa-exclamation-triangle me-2"></i>
+      {{ errorMessage }}
+      <button class="btn btn-sm btn-outline ms-3" (click)="retry()">Réessayer</button>
+    </div>
+    <!-- Empty State -->
+    <div *ngIf="conges.length === 0 && !errorMessage" class="empty-state">
+      <div class="empty-icon">
+        <i class="fas fa-calendar-times"></i>
+      </div>
+      <h3>Aucune demande de congé</h3>
+      <p>Aucune demande de congé trouvée.</p>
+      <button class="btn btn-primary" (click)="createNewConge()" [disabled]="isLoading">
+        <i class="fas fa-plus"></i>
+        Créer une demande
+      </button>
+    </div>
+
+    <!-- Conges List -->
+    <div *ngIf="conges.length > 0" class="conges-grid">
+      <div *ngFor="let conge of conges" class="conge-card">
+        <div class="conge-header">
+          <div class="conge-user" *ngIf="isHR">
+            <div class="user-avatar">
+              <i class="fas fa-user"></i>
+            </div>
+            <div class="user-info">
+              <h6>{{ getUserFullName(conge) }}</h6>
+              <span class="text-muted">{{ conge.employe?.email }}</span>
+            </div>
+          </div>
+          <div class="conge-status">
+            <span class="badge" [class]="getStatusBadgeClass(conge.statut)">
+              {{ getStatusText(conge.statut) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="conge-body">
+          <div class="conge-type">
+            <i class="fas fa-tag"></i>
+            <span>{{ conge.typeConge }}</span>
+          </div>
+
+          <div class="conge-dates">
+            <div class="date-item">
+              <i class="fas fa-calendar-day"></i>
+              <span>{{ formatDateRange(conge.dateDebut, conge.dateFin) }}</span>
+            </div>
+            <div class="date-item">
+              <i class="fas fa-clock"></i>
+              <span>{{ calculateCongeDays(conge.dateDebut, conge.dateFin) }} jours</span>
+            </div>
+          </div>
+
+          <div class="conge-motif">
+            <h6>Motif:</h6>
+            <p>{{ conge.motif }}</p>
+          </div>
+
+          <div class="conge-meta">
+            <div class="meta-item">
+              <span class="label">Demandé le:</span>
+              <span class="value">{{ formatDate(conge.createdAt) }}</span>
+            </div>
+            <div class="meta-item" *ngIf="conge.commentaireManager">
+              <span class="label">Commentaire:</span>
+              <span class="value">{{ conge.commentaireManager }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="conge-actions">
+  <!-- Employé peut supprimer -->
+  <button 
+    class="btn btn-sm btn-outline"
+    (click)="deleteConge(conge)"
+    *ngIf="!isHR && conge.statut === 'EN_ATTENTE'">
+    <i class="fas fa-trash"></i>
+    Supprimer
+  </button>
+
+  <!-- HR peut valider ou rejeter -->
+  <div *ngIf="isHR && conge.statut === 'EN_ATTENTE'" class="hr-actions">
+    <button 
+      class="btn btn-sm btn-success me-2"
+      (click)="approveConge(conge)">
+      <i class="fas fa-check"></i> Valider
+    </button>
+    <button 
+      class="btn btn-sm btn-danger"
+      (click)="rejectConge(conge)">
+      <i class="fas fa-times"></i> Rejeter
+    </button>
+  </div>
+</div>
+
+      </div>
+    </div>
+  </div>
+</div> 

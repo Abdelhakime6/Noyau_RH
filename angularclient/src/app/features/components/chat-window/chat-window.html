@@ -1,0 +1,53 @@
+  <div class="chat-window" *ngIf="currentConversation; else noConversation">
+        <!-- Chat Header -->
+        <div class="chat-header">
+          <h4>{{ getConversationName(currentConversation) }}</h4>
+          <span class="participant-info">
+            {{ currentConversation.participants.length }} participants
+          </span>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="messages-container" #messagesContainer>
+          <div *ngFor="let message of messages" class="message-wrapper">
+            <div class="message" [class.own-message]="isOwnMessage(message)">
+              <div class="message-header" *ngIf="!isOwnMessage(message)">
+                <span class="sender-name">{{ message.expediteur.prenom }} {{ message.expediteur.nom }}</span>
+              </div>
+              <div class="message-content">{{ message.content }}</div>
+              <div class="message-footer">
+                <span class="message-time">{{ formatTime(message.timestamp) }}</span>
+                <span class="message-status" *ngIf="isOwnMessage(message)">
+                  {{ getStatusIcon(message.status) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Message Input -->
+        <div class="message-input-container">
+          <form (ngSubmit)="sendMessage()" class="message-form">
+            <input 
+              type="text" 
+              [(ngModel)]="newMessage" 
+              name="message"
+              placeholder="Type a message..." 
+              class="message-input"
+              [disabled]="!isConnected">
+            <button 
+              type="submit" 
+              class="send-button" 
+              [disabled]="!newMessage.trim() || !isConnected">
+              Send
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <ng-template #noConversation>
+        <div class="no-conversation">
+          <h3>Select a conversation to start chatting</h3>
+          <p>Choose a conversation from the list to begin messaging.</p>
+        </div>
+      </ng-template>

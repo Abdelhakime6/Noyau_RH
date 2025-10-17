@@ -1,0 +1,249 @@
+<div class="admin-dashboard">
+  <div class="dashboard-header">
+    <h1>{{'userManagement.title' | translate}}</h1>
+    <div class="header-actions">
+      <button class="import-btn" (click)="openImportModal()">
+        {{'userManagement.importUsers' | translate}}
+      </button>
+      <button class="create-user-btn" (click)="openCreateUserModal()">
+        + {{'userManagement.createNewUser' | translate}}
+      </button>
+    </div>
+  </div>
+   
+  <div *ngIf="isLoading" class="loading">{{'userManagement.loadingUsers' | translate}}</div>
+   
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+    <button class="close-btn" (click)="error = null">×</button>
+  </div>
+   
+  <div *ngIf="successMessage" class="success-message">
+    {{ successMessage }}
+    <button class="close-btn" (click)="successMessage = null">×</button>
+  </div>
+
+  <div class="table-container" *ngIf="users.length > 0 && !isLoading">
+    <table class="users-table">
+      <thead>
+        <tr>
+          <th>{{'userManagement.id' | translate}}</th>
+          <th>{{'userManagement.lastName' | translate}}</th>
+          <th>{{'userManagement.firstName' | translate}}</th>
+          <th>{{'common.email' | translate}}</th>
+          <th>{{'userManagement.userTypeId' | translate}}</th>
+          <th>{{'common.status' | translate}}</th>
+          <th>{{'userManagement.createdAt' | translate}}</th>
+          <th>{{'common.actions' | translate}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users">
+          <td>{{ user.id }}</td>
+          <td>{{ user.nom }}</td>
+          <td>{{ user.prenom }}</td>
+          <td>{{ user.email }}</td>
+          <td>{{ user.userTypeId }}</td>
+          <td>
+            <span class="status-badge" [class.active]="user.isActive" [class.inactive]="!user.isActive">
+              {{ user.isActive ? ('userManagement.active' | translate) : ('userManagement.inactive' | translate) }}
+            </span>
+          </td>
+          <td>{{ user.createdAt | date:'short' }}</td>
+          <td class="actions">
+            <button class="edit-btn" (click)="openEditUserModal(user)" [disabled]="isLoading">
+              {{'userManagement.edit' | translate}}
+            </button>
+            <button class="status-btn" (click)="toggleUserStatus(user)" [disabled]="isLoading">
+              {{ user.isActive ? ('userManagement.deactivate' | translate) : ('userManagement.activate' | translate) }}
+            </button>
+            <button class="reset-btn" (click)="resetUserPassword(user.id)" [disabled]="isLoading">
+              {{'userManagement.resetPassword' | translate}}
+            </button>
+            <button class="delete-btn" (click)="deleteUser(user.id)" [disabled]="isLoading">
+              {{'userManagement.delete' | translate}}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+   
+  <div *ngIf="users.length === 0 && !isLoading && !error" class="no-users">
+    <p>{{'userManagement.noUsersFound' | translate}}</p>
+    <button class="create-user-btn" (click)="openCreateUserModal()">
+      {{'userManagement.createFirstUser' | translate}}
+    </button>
+  </div>
+
+  <!-- Create/Edit User Modal -->
+  <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ isEditMode ? ('userManagement.editUser' | translate) : ('userManagement.createNewUser' | translate) }}</h2>
+        <button class="close-btn" (click)="closeModal()">×</button>
+      </div>
+      
+      <form [formGroup]="userForm" (ngSubmit)="onSubmit()" class="user-form">
+        <div class="form-group">
+          <label for="nom">{{'userManagement.lastName' | translate}} *</label>
+          <input
+            type="text"
+            id="nom"
+            formControlName="nom"
+            class="form-control"
+            [class.error]="userForm.get('nom')?.invalid && userForm.get('nom')?.touched"
+          />
+          <div class="error-text" *ngIf="userForm.get('nom')?.invalid && userForm.get('nom')?.touched">
+            {{'validation.lastNameRequired' | translate}}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="prenom">{{'userManagement.firstName' | translate}} *</label>
+          <input
+            type="text"
+            id="prenom"
+            formControlName="prenom"
+            class="form-control"
+            [class.error]="userForm.get('prenom')?.invalid && userForm.get('prenom')?.touched"
+          />
+          <div class="error-text" *ngIf="userForm.get('prenom')?.invalid && userForm.get('prenom')?.touched">
+            {{'validation.firstNameRequired' | translate}}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">{{'common.email' | translate}} *</label>
+          <input
+            type="email"
+            id="email"
+            formControlName="email"
+            class="form-control"
+            [class.error]="userForm.get('email')?.invalid && userForm.get('email')?.touched"
+          />
+          <div class="error-text" *ngIf="userForm.get('email')?.invalid && userForm.get('email')?.touched">
+            <span *ngIf="userForm.get('email')?.errors?.['required']">{{'validation.emailRequired' | translate}}</span>
+            <span *ngIf="userForm.get('email')?.errors?.['email']">{{'validation.validEmail' | translate}}</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="userTypeId">{{'userManagement.userTypeId' | translate}} *</label>
+          <select
+            id="userTypeId"
+            formControlName="userTypeId"
+            class="form-control"
+            [class.error]="userForm.get('userTypeId')?.invalid && userForm.get('userTypeId')?.touched"
+          >
+            <option value="">{{'userManagement.selectUserType' | translate}}</option>
+            <option value="3">{{'userManagement.employee' | translate}}</option>
+            <option value="2">{{'userManagement.rh' | translate}}</option>
+          </select>
+          <div class="error-text" *ngIf="userForm.get('userTypeId')?.invalid && userForm.get('userTypeId')?.touched">
+            {{'validation.userTypeRequired' | translate}}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              formControlName="isActive"
+            />
+            <span class="checkmark"></span>
+            {{'userManagement.activeUser' | translate}}
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="cancel-btn" (click)="closeModal()">{{'common.cancel' | translate}}</button>
+          <button type="submit" class="submit-btn" [disabled]="userForm.invalid || isSubmitting">
+            {{ isSubmitting ? ('userManagement.saving' | translate) : (isEditMode ? ('userManagement.updateUser' | translate) : ('userManagement.createUser' | translate)) }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Password Reset Modal -->
+  <div class="modal-overlay" *ngIf="showPasswordModal" (click)="closePasswordModal()">
+    <div class="modal-content small-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{'userManagement.passwordResetSuccessful' | translate}}</h2>
+        <button class="close-btn" (click)="closePasswordModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>{{ passwordResetMessage }}</p>
+        <p class="note">{{'userManagement.passwordResetNote' | translate}}</p>
+      </div>
+      <div class="modal-actions">
+        <button class="submit-btn" (click)="closePasswordModal()">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Import Users Modal -->
+<div class="modal-overlay" *ngIf="showImportModal" (click)="closeImportModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{'userManagement.importUsers' | translate}}</h2>
+      <button class="close-btn" (click)="closeImportModal()">×</button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="import-info">
+        <p><strong>{{'userManagement.fileFormat' | translate}}</strong> Excel files (.xlsx, .xls)</p>
+        <p><strong>{{'userManagement.requiredColumns' | translate}}</strong></p>
+        <ul>
+          <li>{{'userManagement.columnA' | translate}}</li>  
+          <li>{{'userManagement.columnB' | translate}}</li>
+          <li>{{'userManagement.columnC' | translate}}</li>
+          <li>{{'userManagement.columnD' | translate}}</li>
+        </ul>
+        <p><em>{{'userManagement.fileNote' | translate}}</em></p>
+      </div>
+
+      <div class="file-upload-section">
+        <label for="fileInput" class="file-upload-label">
+          <span class="file-upload-text">
+            {{ selectedFile ? selectedFile.name : ('userManagement.chooseFile' | translate) }}
+          </span>
+          <input
+            type="file"
+            id="fileInput"
+            (change)="onFileSelected($event)"
+            accept=".xlsx,.xls"
+            style="display: none;"
+          />
+        </label>
+        
+        <div *ngIf="selectedFile && !isFileTypeSupported(selectedFile.name)" class="file-error">
+          {{'userManagement.unsupportedFileType' | translate}}
+        </div>
+      </div>
+
+      <div *ngIf="importError" class="error-message">
+        {{ importError }}
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="cancel-btn" (click)="closeImportModal()">Cancel</button>
+      <button 
+        type="button" 
+        class="submit-btn" 
+        (click)="importUsers()" 
+        [disabled]="!selectedFile || !isFileTypeSupported(selectedFile.name || '') || isImporting"
+      >
+        {{ isImporting ? 'Importing...' : 'Import Users' }}
+      </button>
+
+      
+    </div>
+  </div>
+
+  <div>
+    
+</div>

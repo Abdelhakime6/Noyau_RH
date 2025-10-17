@@ -1,0 +1,448 @@
+<div class="container-fluid py-4">
+  <div class="payroll-container">
+    <div *ngIf="isHR" class="hr-section">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary mb-0">Gestion des Fiches de Paie</h2>
+      </div>
+
+      <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+          <a class="nav-link" 
+             [class.active]="activeTab === 'summary'"
+             (click)="setActiveTab('summary')"
+             style="cursor: pointer;">
+            Résumé
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" 
+             [class.active]="activeTab === 'generate'"
+             (click)="setActiveTab('generate')"
+             style="cursor: pointer;">
+            Générer
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" 
+             [class.active]="activeTab === 'list'"
+             (click)="setActiveTab('list')"
+             style="cursor: pointer;">
+            Liste
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" 
+             [class.active]="activeTab === 'pending'"
+             (click)="setActiveTab('pending')"
+             style="cursor: pointer;">
+            <span class="badge bg-warning text-dark me-1">!</span>
+            En Attente
+          </a>
+        </li>
+        <li class="nav-item">
+  <a class="nav-link" 
+     [class.active]="activeTab === 'settings'"
+     (click)="setActiveTab('settings')"
+     style="cursor: pointer;">
+    Paramètres
+  </a>
+</li>
+      </ul>
+
+      <div class="tab-content">
+        <div *ngIf="activeTab === 'summary'" class="tab-pane fade show active">
+          <div class="summary-section">
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <div class="d-flex gap-2">
+                  <select class="form-control" [(ngModel)]="selectedMonth" (change)="onPeriodChange()">
+                    <option *ngFor="let month of months" [value]="month.value">{{ month.label }}</option>
+                  </select>
+                  <select class="form-control" [(ngModel)]="selectedYear" (change)="onPeriodChange()">
+                    <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="payrollSummary" class="row">
+              <div class="col-md-3">
+                <div class="card bg-surface border-color">
+                  <div class="card-body text-center">
+                    <h3 class="text-primary">{{ payrollSummary.totalEmployees }}</h3>
+                    <p class="text-secondary mb-0">Employés Totaux</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card bg-surface border-color">
+                  <div class="card-body text-center">
+                    <h3 class="text-info">{{ payrollSummary.generatedPayrolls }}</h3>
+                    <p class="text-secondary mb-0">Fiches Générées</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card bg-surface border-color">
+                  <div class="card-body text-center">
+                    <h3 class="text-success">{{ payrollSummary.approvedPayrolls }}</h3>
+                    <p class="text-secondary mb-0">Fiches Approuvées</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card bg-surface border-color">
+                  <div class="card-body text-center">
+                    <h3 class="text-primary">{{ formatCurrency(payrollSummary.totalPayrollAmount) }}</h3>
+                    <p class="text-secondary mb-0">Montant Total</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="activeTab === 'generate'" class="tab-pane fade show active">
+          <div class="generate-section">
+            <div class="card bg-surface border-color">
+              <div class="card-header">
+                <h5 class="mb-0">Générer les Fiches de Paie</h5>
+              </div>
+              <div class="card-body">
+                <form (ngSubmit)="generatePayroll()" #generateFormRef="ngForm">
+                  <div class="row">
+                    <div class="col-md-4">
+                      <label class="form-label">Mois *</label>
+                      <select class="form-control" [(ngModel)]="generateForm.month" name="month" required>
+                        <option *ngFor="let month of months" [value]="month.value">{{ month.label }}</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label">Année *</label>
+                      <select class="form-control" [(ngModel)]="generateForm.year" name="year" required>
+                        <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label">Employé (Optionnel)</label>
+                      <select class="form-control" [(ngModel)]="generateForm.employeeId" name="employeeId">
+                        <option [value]="null">Tous les employés</option>
+                        <option *ngFor="let emp of employees" [value]="emp.id">
+                          {{ emp.matricule }} - {{ emp.nom }} {{ emp.prenom }}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="mt-3">
+                    <button type="submit" class="btn btn-primary me-2" [disabled]="loading || !generateFormRef.form.valid">
+                      <span *ngIf="loading" class="spinner-border spinner-border-sm me-2"></span>
+                      Générer
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="activeTab === 'list' || activeTab === 'pending'" class="tab-pane fade show active">
+          <div class="list-section">
+            <div class="row mb-3" *ngIf="activeTab === 'list'">
+              <div class="col-md-6">
+                <div class="d-flex gap-2">
+                  <select class="form-control" [(ngModel)]="selectedMonth" (change)="onPeriodChange()">
+                    <option *ngFor="let month of months" [value]="month.value">{{ month.label }}</option>
+                  </select>
+                  <select class="form-control" [(ngModel)]="selectedYear" (change)="onPeriodChange()">
+                    <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="card bg-surface border-color">
+              <div class="card-header">
+                <h5 class="mb-0">
+                  {{ activeTab === 'pending' ? 'Fiches en Attente d\'Approbation' : 'Liste des Fiches de Paie' }}
+                </h5>
+              </div>
+              <div class="card-body">
+                <div *ngIf="loading" class="text-center py-4">
+                  <div class="spinner-border text-primary"></div>
+                </div>
+
+                <div *ngIf="!loading && payrolls.length === 0" class="text-center py-4 text-muted">
+                  Aucune fiche de paie trouvée
+                </div>
+
+                <div *ngIf="!loading && payrolls.length > 0" class="table-responsive">
+                  <table class="table table-hover">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Employé</th>
+                        <th>Période</th>
+                        <th>Salaire Brut</th>
+                        <th>Salaire Net</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let payroll of payrolls">
+                        <td>
+                          <div>
+                            <strong>{{ payroll.employeeName }}</strong><br>
+                            <small class="text-muted">{{ payroll.employeeMatricule }}</small>
+                          </div>
+                        </td>
+                        <td>
+                          {{ payrollService.getMonthName(payroll.periodMonth) }} {{ payroll.periodYear }}
+                        </td>
+                        <td>{{ formatCurrency(payroll.grossSalary) }}</td>
+                        <td><strong>{{ formatCurrency(payroll.netSalary) }}</strong></td>
+                        <td>
+                          <span [class]="getStatusClass(payroll)">{{ getStatusText(payroll) }}</span>
+                        </td>
+                        <td>
+                          <div class="btn-group btn-group-sm">
+                            <button *ngIf="!payroll.isApproved" 
+                                    class="btn btn-outline-warning btn-sm me-1"
+                                    (click)="openEditDeductions(payroll); $event.stopPropagation()">
+                              Modifier
+                            </button>
+                            <button *ngIf="payroll.isGenerated && !payroll.isApproved" 
+                                    class="btn btn-success btn-sm me-1"
+                                    (click)="approvePayroll(payroll.id)">
+                              Approuver
+                            </button>
+                            <button *ngIf="!payroll.isApproved" 
+                                    class="btn btn-outline-danger btn-sm me-1"
+                                    (click)="deletePayroll(payroll.id); $event.stopPropagation()">
+                              Supprimer
+                            </button>
+                            <button *ngIf="payroll.isApproved" 
+                                    class="btn btn-outline-primary btn-sm"
+                                    (click)="downloadPayslip(payroll.id, payroll.employeeMatricule, payroll.periodYear, payroll.periodMonth)">
+                              Télécharger
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="activeTab === 'settings'" class="tab-pane fade show active">
+  <div class="settings-section">
+    <div class="card bg-surface border-color">
+      <div class="card-header">
+        <h5 class="mb-0">Configuration de la Paie</h5>
+      </div>
+      <div class="card-body">
+        <form (ngSubmit)="savePayrollSettings()" #settingsForm="ngForm">
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Allocation Transport (MAD)</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.transportAllowance" 
+                       name="transportAllowance" step="0.01" min="0">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Allocation Repas (MAD)</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.mealAllowance" 
+                       name="mealAllowance" step="0.01" min="0">
+              </div>
+            </div>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Heures Standard/Jour</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.standardWorkHours" 
+                       name="standardWorkHours" min="1" max="24">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Taux Heures Supplémentaires</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.overtimeRate" 
+                       name="overtimeRate" step="0.1" min="1">
+              </div>
+            </div>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Taux Sécurité Sociale (%)</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.socialSecurityRate" 
+                       name="socialSecurityRate" step="0.01" min="0" max="100">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Seuil Impôt (MAD)</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.incomeTaxThreshold" 
+                       name="incomeTaxThreshold" step="0.01" min="0">
+              </div>
+            </div>
+          </div>
+          
+          <div class="row">
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Taux Impôt (%)</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.incomeTaxRate" 
+                       name="incomeTaxRate" step="0.01" min="0" max="100">
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label">Jours de Paiement après Approbation</label>
+                <input type="number" class="form-control" 
+                       [(ngModel)]="payrollSettings.paymentDaysAfterApproval" 
+                       name="paymentDaysAfterApproval" min="0" max="30">
+              </div>
+            </div>
+          </div>
+          
+          <button type="submit" class="btn btn-primary" [disabled]="settingsLoading">
+            <span *ngIf="settingsLoading" class="spinner-border spinner-border-sm me-2"></span>
+            Sauvegarder
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+
+    <div *ngIf="isEmployee" class="employee-section">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary mb-0">Mes Fiches de Paie</h2>
+      </div>
+
+      <div class="card bg-surface border-color">
+        <div class="card-body">
+          <div *ngIf="loading" class="text-center py-4">
+            <div class="spinner-border text-primary"></div>
+          </div>
+
+          <div *ngIf="!loading && payrolls.length === 0" class="text-center py-4 text-muted">
+            Aucune fiche de paie disponible
+          </div>
+
+          <div *ngIf="!loading && payrolls.length > 0" class="table-responsive">
+            <table class="table table-hover">
+              <thead class="table-light">
+                <tr>
+                  <th>Période</th>
+                  <th>Salaire de Base</th>
+                  <th>Allocations</th>
+                  <th>Déductions</th>
+                  <th>Salaire Net</th>
+                  <th>Date de Paiement</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let payroll of payrolls">
+                  <td>
+                    <strong>{{ payrollService.getMonthName(payroll.periodMonth) }} {{ payroll.periodYear }}</strong>
+                  </td>
+                  <td>{{ formatCurrency(payroll.baseSalary) }}</td>
+                  <td>{{ formatCurrency(payroll.transportAllowance + payroll.mealAllowance + payroll.overtimeAmount) }}</td>
+                  <td>{{ formatCurrency(payroll.socialSecurity + payroll.incomeTax + payroll.advanceDeduction + payroll.otherDeductions) }}</td>
+                  <td><strong class="text-success">{{ formatCurrency(payroll.netSalary) }}</strong></td>
+                  <td>
+                    <span *ngIf="payroll.paymentDate" class="text-muted">
+                      {{ payroll.paymentDate | date:'dd/MM/yyyy' }}
+                    </span>
+                    <span *ngIf="!payroll.paymentDate" class="text-warning">En attente</span>
+                  </td>
+                  <td>
+                    <button class="btn btn-outline-primary btn-sm"
+                            (click)="downloadPayslip(payroll.id, currentUser.matricule || 'EMP', payroll.periodYear, payroll.periodMonth)">
+                      Télécharger
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" [class.show]="editDeductionsModal.show" [style.display]="editDeductionsModal.show ? 'block' : 'none'" tabindex="-1" role="dialog">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Modifier les Déductions</h5>
+        <button type="button" class="btn-close" (click)="closeEditDeductions()"></button>
+      </div>
+      <div class="modal-body">
+        <form>
+          <div class="mb-3">
+            <label class="form-label">Avance sur Salaire (MAD)</label>
+            <input type="number" 
+                   class="form-control" 
+                   [(ngModel)]="editDeductionsModal.form.advanceDeduction"
+                   name="advanceDeduction"
+                   min="0"
+                   step="0.01">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Autres Déductions (MAD)</label>
+            <input type="number" 
+                   class="form-control" 
+                   [(ngModel)]="editDeductionsModal.form.otherDeductions"
+                   name="otherDeductions"
+                   min="0"
+                   step="0.01">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <textarea class="form-control" 
+                      rows="3"
+                      [(ngModel)]="editDeductionsModal.form.notes"
+                      name="notes"
+                      placeholder="Commentaires sur les déductions..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeEditDeductions()">
+          Annuler
+        </button>
+        <button type="button" class="btn btn-primary" (click)="saveDeductions()">
+          Sauvegarder
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div *ngIf="editDeductionsModal.show" class="modal-backdrop fade show"></div>
+
+<app-payslip-editor 
+  *ngIf="payslipEditor.selectedPayroll"
+  [payroll]="payslipEditor.selectedPayroll"
+  [isVisible]="payslipEditor.show"
+  (close)="closePayslipEditor()">
+</app-payslip-editor>
